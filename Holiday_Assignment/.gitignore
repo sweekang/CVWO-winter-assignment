@@ -1,1 +1,9 @@
 .env
+node_modules/
+dist/
+*.exe
+/backend/bin/
+/backend/uploads/
+.DS_Store
+.idea/
+.vscode/
