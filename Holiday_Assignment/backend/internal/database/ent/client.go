@@ -583,15 +583,15 @@ func (c *PostClient) QueryComments(_m *Post) *CommentQuery {
 	return query
 }
 
-// QueryInteractions queries the interactions edge of a Post.
-func (c *PostClient) QueryInteractions(_m *Post) *PostInteractionQuery {
-	query := (&PostInteractionClient{config: c.config}).Query()
+// QueryInteractingUsers queries the interacting_users edge of a Post.
+func (c *PostClient) QueryInteractingUsers(_m *Post) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(post.Table, post.FieldID, id),
-			sqlgraph.To(postinteraction.Table, postinteraction.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, post.InteractionsTable, post.InteractionsColumn),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, post.InteractingUsersTable, post.InteractingUsersPrimaryKey...),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -640,6 +640,22 @@ func (c *PostClient) QueryDeleter(_m *Post) *UserQuery {
 			sqlgraph.From(post.Table, post.FieldID, id),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, post.DeleterTable, post.DeleterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInteractions queries the interactions edge of a Post.
+func (c *PostClient) QueryInteractions(_m *Post) *PostInteractionQuery {
+	query := (&PostInteractionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(post.Table, post.FieldID, id),
+			sqlgraph.To(postinteraction.Table, postinteraction.PostColumn),
+			sqlgraph.Edge(sqlgraph.O2M, true, post.InteractionsTable, post.InteractionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -728,13 +744,9 @@ func (c *PostInteractionClient) Update() *PostInteractionUpdate {
 
 // UpdateOne returns an update builder for the given entity.
 func (c *PostInteractionClient) UpdateOne(_m *PostInteraction) *PostInteractionUpdateOne {
-	mutation := newPostInteractionMutation(c.config, OpUpdateOne, withPostInteraction(_m))
-	return &PostInteractionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *PostInteractionClient) UpdateOneID(id int) *PostInteractionUpdateOne {
-	mutation := newPostInteractionMutation(c.config, OpUpdateOne, withPostInteractionID(id))
+	mutation := newPostInteractionMutation(c.config, OpUpdateOne)
+	mutation.post = &_m.PostID
+	mutation.user = &_m.UserID
 	return &PostInteractionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
@@ -742,19 +754,6 @@ func (c *PostInteractionClient) UpdateOneID(id int) *PostInteractionUpdateOne {
 func (c *PostInteractionClient) Delete() *PostInteractionDelete {
 	mutation := newPostInteractionMutation(c.config, OpDelete)
 	return &PostInteractionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *PostInteractionClient) DeleteOne(_m *PostInteraction) *PostInteractionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *PostInteractionClient) DeleteOneID(id int) *PostInteractionDeleteOne {
-	builder := c.Delete().Where(postinteraction.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &PostInteractionDeleteOne{builder}
 }
 
 // Query returns a query builder for PostInteraction.
@@ -766,50 +765,18 @@ func (c *PostInteractionClient) Query() *PostInteractionQuery {
 	}
 }
 
-// Get returns a PostInteraction entity by its id.
-func (c *PostInteractionClient) Get(ctx context.Context, id int) (*PostInteraction, error) {
-	return c.Query().Where(postinteraction.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *PostInteractionClient) GetX(ctx context.Context, id int) *PostInteraction {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
 // QueryPost queries the post edge of a PostInteraction.
 func (c *PostInteractionClient) QueryPost(_m *PostInteraction) *PostQuery {
-	query := (&PostClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(postinteraction.Table, postinteraction.FieldID, id),
-			sqlgraph.To(post.Table, post.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, postinteraction.PostTable, postinteraction.PostColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
+	return c.Query().
+		Where(postinteraction.PostID(_m.PostID), postinteraction.UserID(_m.UserID)).
+		QueryPost()
 }
 
 // QueryUser queries the user edge of a PostInteraction.
 func (c *PostInteractionClient) QueryUser(_m *PostInteraction) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(postinteraction.Table, postinteraction.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, postinteraction.UserTable, postinteraction.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
+	return c.Query().
+		Where(postinteraction.PostID(_m.PostID), postinteraction.UserID(_m.UserID)).
+		QueryUser()
 }
 
 // Hooks returns the client hooks.
@@ -1387,6 +1354,22 @@ func (c *UserClient) QueryDeletedComments(_m *User) *CommentQuery {
 	return query
 }
 
+// QueryInteractedPosts queries the interacted_posts edge of a User.
+func (c *UserClient) QueryInteractedPosts(_m *User) *PostQuery {
+	query := (&PostClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(post.Table, post.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, user.InteractedPostsTable, user.InteractedPostsPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryPostInteractions queries the post_interactions edge of a User.
 func (c *UserClient) QueryPostInteractions(_m *User) *PostInteractionQuery {
 	query := (&PostInteractionClient{config: c.config}).Query()
@@ -1394,8 +1377,8 @@ func (c *UserClient) QueryPostInteractions(_m *User) *PostInteractionQuery {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(postinteraction.Table, postinteraction.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.PostInteractionsTable, user.PostInteractionsColumn),
+			sqlgraph.To(postinteraction.Table, postinteraction.UserColumn),
+			sqlgraph.Edge(sqlgraph.O2M, true, user.PostInteractionsTable, user.PostInteractionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

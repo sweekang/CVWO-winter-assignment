@@ -42,7 +42,8 @@ func (Post) Fields() []ent.Field {
 func (Post) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("comments", Comment.Type),
-		edge.To("interactions", PostInteraction.Type),
+		edge.To("interacting_users", User.Type).
+			Through("interactions", PostInteraction.Type),
 		edge.From("topic", Topic.Type).
 			Ref("posts").
 			Field("topic_id").

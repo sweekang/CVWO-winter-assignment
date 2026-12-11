@@ -8,7 +8,6 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
-	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
 )
 
@@ -16,18 +15,11 @@ type PostInteraction struct {
 	ent.Schema
 }
 
-// Annotations tells Ent this table has no single "id" column in Postgres.
+// Annotations maps the edge schema to the existing composite primary key.
 func (PostInteraction) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "post_interactions"},
-	}
-}
-
-// Indexes defines the composite primary key (post_id, user_id).
-func (PostInteraction) Indexes() []ent.Index {
-	return []ent.Index{
-		index.Fields("post_id", "user_id").
-			Unique(),
+		field.ID("post_id", "user_id"),
 	}
 }
 
@@ -44,13 +36,11 @@ func (PostInteraction) Fields() []ent.Field {
 
 func (PostInteraction) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.From("post", Post.Type).
-			Ref("interactions").
+		edge.To("post", Post.Type).
 			Field("post_id").
 			Unique().
 			Required(),
-		edge.From("user", User.Type).
-			Ref("post_interactions").
+		edge.To("user", User.Type).
 			Field("user_id").
 			Unique().
 			Required(),

@@ -152,17 +152,13 @@ func (_c *PostInteractionCreate) sqlSave(ctx context.Context) (*PostInteraction,
 		}
 		return nil, err
 	}
-	id := _spec.ID.Value.(int64)
-	_node.ID = int(id)
-	_c.mutation.id = &_node.ID
-	_c.mutation.done = true
 	return _node, nil
 }
 
 func (_c *PostInteractionCreate) createSpec() (*PostInteraction, *sqlgraph.CreateSpec) {
 	var (
 		_node = &PostInteraction{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(postinteraction.Table, sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt))
+		_spec = sqlgraph.NewCreateSpec(postinteraction.Table, nil)
 	)
 	if value, ok := _c.mutation.Vote(); ok {
 		_spec.SetField(postinteraction.FieldVote, field.TypeInt16, value)
@@ -175,7 +171,7 @@ func (_c *PostInteractionCreate) createSpec() (*PostInteraction, *sqlgraph.Creat
 	if nodes := _c.mutation.PostIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.PostTable,
 			Columns: []string{postinteraction.PostColumn},
 			Bidi:    false,
@@ -192,7 +188,7 @@ func (_c *PostInteractionCreate) createSpec() (*PostInteraction, *sqlgraph.Creat
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.UserTable,
 			Columns: []string{postinteraction.UserColumn},
 			Bidi:    false,
@@ -252,11 +248,6 @@ func (_c *PostInteractionCreateBulk) Save(ctx context.Context) ([]*PostInteracti
 				}
 				if err != nil {
 					return nil, err
-				}
-				mutation.id = &nodes[i].ID
-				if specs[i].ID.Value != nil {
-					id := specs[i].ID.Value.(int64)
-					nodes[i].ID = int(id)
 				}
 				mutation.done = true
 				return nodes[i], nil

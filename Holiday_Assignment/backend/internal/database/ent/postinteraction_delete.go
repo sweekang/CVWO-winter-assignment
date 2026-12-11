@@ -7,7 +7,6 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
-	"entgo.io/ent/schema/field"
 	"github.com/CVWO/sample-go-app/internal/database/ent/postinteraction"
 	"github.com/CVWO/sample-go-app/internal/database/ent/predicate"
 )
@@ -40,7 +39,7 @@ func (_d *PostInteractionDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *PostInteractionDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(postinteraction.Table, sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewDeleteSpec(postinteraction.Table, nil)
 	if ps := _d.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {

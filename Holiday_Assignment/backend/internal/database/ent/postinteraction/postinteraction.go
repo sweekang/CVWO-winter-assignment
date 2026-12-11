@@ -12,8 +12,6 @@ import (
 const (
 	// Label holds the string label denoting the postinteraction type in the database.
 	Label = "post_interaction"
-	// FieldID holds the string denoting the id field in the database.
-	FieldID = "id"
 	// FieldPostID holds the string denoting the post_id field in the database.
 	FieldPostID = "post_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
@@ -26,6 +24,10 @@ const (
 	EdgePost = "post"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
+	// PostFieldID holds the string denoting the ID field of the Post.
+	PostFieldID = "id"
+	// UserFieldID holds the string denoting the ID field of the User.
+	UserFieldID = "id"
 	// Table holds the table name of the postinteraction in the database.
 	Table = "post_interactions"
 	// PostTable is the table that holds the post relation/edge.
@@ -46,7 +48,6 @@ const (
 
 // Columns holds all SQL columns for postinteraction fields.
 var Columns = []string{
-	FieldID,
 	FieldPostID,
 	FieldUserID,
 	FieldVote,
@@ -72,11 +73,6 @@ var (
 
 // OrderOption defines the ordering options for the PostInteraction queries.
 type OrderOption func(*sql.Selector)
-
-// ByID orders the results by the id field.
-func ByID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldID, opts...).ToFunc()
-}
 
 // ByPostID orders the results by the post_id field.
 func ByPostID(opts ...sql.OrderTermOption) OrderOption {
@@ -113,15 +109,15 @@ func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 }
 func newPostStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(PostInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, PostTable, PostColumn),
+		sqlgraph.From(Table, PostColumn),
+		sqlgraph.To(PostInverseTable, PostFieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, PostTable, PostColumn),
 	)
 }
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(UserInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
+		sqlgraph.From(Table, UserColumn),
+		sqlgraph.To(UserInverseTable, UserFieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, UserTable, UserColumn),
 	)
 }

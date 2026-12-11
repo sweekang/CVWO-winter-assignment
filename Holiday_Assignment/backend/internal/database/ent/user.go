@@ -50,11 +50,13 @@ type UserEdges struct {
 	CreatedComments []*Comment `json:"created_comments,omitempty"`
 	// DeletedComments holds the value of the deleted_comments edge.
 	DeletedComments []*Comment `json:"deleted_comments,omitempty"`
+	// InteractedPosts holds the value of the interacted_posts edge.
+	InteractedPosts []*Post `json:"interacted_posts,omitempty"`
 	// PostInteractions holds the value of the post_interactions edge.
 	PostInteractions []*PostInteraction `json:"post_interactions,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [9]bool
 }
 
 // RefreshTokensOrErr returns the RefreshTokens value or an error if the edge
@@ -120,10 +122,19 @@ func (e UserEdges) DeletedCommentsOrErr() ([]*Comment, error) {
 	return nil, &NotLoadedError{edge: "deleted_comments"}
 }
 
+// InteractedPostsOrErr returns the InteractedPosts value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) InteractedPostsOrErr() ([]*Post, error) {
+	if e.loadedTypes[7] {
+		return e.InteractedPosts, nil
+	}
+	return nil, &NotLoadedError{edge: "interacted_posts"}
+}
+
 // PostInteractionsOrErr returns the PostInteractions value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) PostInteractionsOrErr() ([]*PostInteraction, error) {
-	if e.loadedTypes[7] {
+	if e.loadedTypes[8] {
 		return e.PostInteractions, nil
 	}
 	return nil, &NotLoadedError{edge: "post_interactions"}
@@ -240,6 +251,11 @@ func (_m *User) QueryCreatedComments() *CommentQuery {
 // QueryDeletedComments queries the "deleted_comments" edge of the User entity.
 func (_m *User) QueryDeletedComments() *CommentQuery {
 	return NewUserClient(_m.config).QueryDeletedComments(_m)
+}
+
+// QueryInteractedPosts queries the "interacted_posts" edge of the User entity.
+func (_m *User) QueryInteractedPosts() *PostQuery {
+	return NewUserClient(_m.config).QueryInteractedPosts(_m)
 }
 
 // QueryPostInteractions queries the "post_interactions" edge of the User entity.

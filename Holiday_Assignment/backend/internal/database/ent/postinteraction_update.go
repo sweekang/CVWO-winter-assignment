@@ -163,7 +163,7 @@ func (_u *PostInteractionUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(postinteraction.Table, postinteraction.Columns, sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(postinteraction.Table, postinteraction.Columns, sqlgraph.NewFieldSpec(postinteraction.FieldPostID, field.TypeUUID), sqlgraph.NewFieldSpec(postinteraction.FieldUserID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -183,7 +183,7 @@ func (_u *PostInteractionUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if _u.mutation.PostCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.PostTable,
 			Columns: []string{postinteraction.PostColumn},
 			Bidi:    false,
@@ -196,7 +196,7 @@ func (_u *PostInteractionUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if nodes := _u.mutation.PostIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.PostTable,
 			Columns: []string{postinteraction.PostColumn},
 			Bidi:    false,
@@ -212,7 +212,7 @@ func (_u *PostInteractionUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.UserTable,
 			Columns: []string{postinteraction.UserColumn},
 			Bidi:    false,
@@ -225,7 +225,7 @@ func (_u *PostInteractionUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.UserTable,
 			Columns: []string{postinteraction.UserColumn},
 			Bidi:    false,
@@ -403,22 +403,24 @@ func (_u *PostInteractionUpdateOne) sqlSave(ctx context.Context) (_node *PostInt
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(postinteraction.Table, postinteraction.Columns, sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt))
-	id, ok := _u.mutation.ID()
-	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "PostInteraction.id" for update`)}
+	_spec := sqlgraph.NewUpdateSpec(postinteraction.Table, postinteraction.Columns, sqlgraph.NewFieldSpec(postinteraction.FieldPostID, field.TypeUUID), sqlgraph.NewFieldSpec(postinteraction.FieldUserID, field.TypeUUID))
+	if id, ok := _u.mutation.PostID(); !ok {
+		return nil, &ValidationError{Name: "post_id", err: errors.New(`ent: missing "PostInteraction.post_id" for update`)}
+	} else {
+		_spec.Node.CompositeID[0].Value = id
 	}
-	_spec.Node.ID.Value = id
+	if id, ok := _u.mutation.UserID(); !ok {
+		return nil, &ValidationError{Name: "user_id", err: errors.New(`ent: missing "PostInteraction.user_id" for update`)}
+	} else {
+		_spec.Node.CompositeID[1].Value = id
+	}
 	if fields := _u.fields; len(fields) > 0 {
-		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, postinteraction.FieldID)
-		for _, f := range fields {
+		_spec.Node.Columns = make([]string, len(fields))
+		for i, f := range fields {
 			if !postinteraction.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != postinteraction.FieldID {
-				_spec.Node.Columns = append(_spec.Node.Columns, f)
-			}
+			_spec.Node.Columns[i] = f
 		}
 	}
 	if ps := _u.mutation.predicates; len(ps) > 0 {
@@ -440,7 +442,7 @@ func (_u *PostInteractionUpdateOne) sqlSave(ctx context.Context) (_node *PostInt
 	if _u.mutation.PostCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.PostTable,
 			Columns: []string{postinteraction.PostColumn},
 			Bidi:    false,
@@ -453,7 +455,7 @@ func (_u *PostInteractionUpdateOne) sqlSave(ctx context.Context) (_node *PostInt
 	if nodes := _u.mutation.PostIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.PostTable,
 			Columns: []string{postinteraction.PostColumn},
 			Bidi:    false,
@@ -469,7 +471,7 @@ func (_u *PostInteractionUpdateOne) sqlSave(ctx context.Context) (_node *PostInt
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.UserTable,
 			Columns: []string{postinteraction.UserColumn},
 			Bidi:    false,
@@ -482,7 +484,7 @@ func (_u *PostInteractionUpdateOne) sqlSave(ctx context.Context) (_node *PostInt
 	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   postinteraction.UserTable,
 			Columns: []string{postinteraction.UserColumn},
 			Bidi:    false,

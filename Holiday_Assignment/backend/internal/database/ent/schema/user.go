@@ -43,6 +43,8 @@ func (User) Edges() []ent.Edge {
 		edge.To("deleted_posts", Post.Type),
 		edge.To("created_comments", Comment.Type),
 		edge.To("deleted_comments", Comment.Type),
-		edge.To("post_interactions", PostInteraction.Type),
+		edge.From("interacted_posts", Post.Type).
+			Ref("interacting_users").
+			Through("post_interactions", PostInteraction.Type),
 	}
 }

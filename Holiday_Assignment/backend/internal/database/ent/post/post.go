@@ -33,14 +33,16 @@ const (
 	FieldDeletedBy = "deleted_by"
 	// EdgeComments holds the string denoting the comments edge name in mutations.
 	EdgeComments = "comments"
-	// EdgeInteractions holds the string denoting the interactions edge name in mutations.
-	EdgeInteractions = "interactions"
+	// EdgeInteractingUsers holds the string denoting the interacting_users edge name in mutations.
+	EdgeInteractingUsers = "interacting_users"
 	// EdgeTopic holds the string denoting the topic edge name in mutations.
 	EdgeTopic = "topic"
 	// EdgeCreator holds the string denoting the creator edge name in mutations.
 	EdgeCreator = "creator"
 	// EdgeDeleter holds the string denoting the deleter edge name in mutations.
 	EdgeDeleter = "deleter"
+	// EdgeInteractions holds the string denoting the interactions edge name in mutations.
+	EdgeInteractions = "interactions"
 	// Table holds the table name of the post in the database.
 	Table = "posts"
 	// CommentsTable is the table that holds the comments relation/edge.
@@ -50,13 +52,11 @@ const (
 	CommentsInverseTable = "comments"
 	// CommentsColumn is the table column denoting the comments relation/edge.
 	CommentsColumn = "post_id"
-	// InteractionsTable is the table that holds the interactions relation/edge.
-	InteractionsTable = "post_interactions"
-	// InteractionsInverseTable is the table name for the PostInteraction entity.
-	// It exists in this package in order to avoid circular dependency with the "postinteraction" package.
-	InteractionsInverseTable = "post_interactions"
-	// InteractionsColumn is the table column denoting the interactions relation/edge.
-	InteractionsColumn = "post_id"
+	// InteractingUsersTable is the table that holds the interacting_users relation/edge. The primary key declared below.
+	InteractingUsersTable = "post_interactions"
+	// InteractingUsersInverseTable is the table name for the User entity.
+	// It exists in this package in order to avoid circular dependency with the "user" package.
+	InteractingUsersInverseTable = "users"
 	// TopicTable is the table that holds the topic relation/edge.
 	TopicTable = "posts"
 	// TopicInverseTable is the table name for the Topic entity.
@@ -78,6 +78,13 @@ const (
 	DeleterInverseTable = "users"
 	// DeleterColumn is the table column denoting the deleter relation/edge.
 	DeleterColumn = "deleted_by"
+	// InteractionsTable is the table that holds the interactions relation/edge.
+	InteractionsTable = "post_interactions"
+	// InteractionsInverseTable is the table name for the PostInteraction entity.
+	// It exists in this package in order to avoid circular dependency with the "postinteraction" package.
+	InteractionsInverseTable = "post_interactions"
+	// InteractionsColumn is the table column denoting the interactions relation/edge.
+	InteractionsColumn = "post_id"
 )
 
 // Columns holds all SQL columns for post fields.
@@ -92,6 +99,12 @@ var Columns = []string{
 	FieldDeletedAt,
 	FieldDeletedBy,
 }
+
+var (
+	// InteractingUsersPrimaryKey and InteractingUsersColumn2 are the table columns denoting the
+	// primary key for the interacting_users relation (M2M).
+	InteractingUsersPrimaryKey = []string{"post_id", "user_id"}
+)
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
@@ -176,17 +189,17 @@ func ByComments(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByInteractionsCount orders the results by interactions count.
-func ByInteractionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByInteractingUsersCount orders the results by interacting_users count.
+func ByInteractingUsersCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newInteractionsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newInteractingUsersStep(), opts...)
 	}
 }
 
-// ByInteractions orders the results by interactions terms.
-func ByInteractions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByInteractingUsers orders the results by interacting_users terms.
+func ByInteractingUsers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newInteractionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newInteractingUsersStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -210,6 +223,20 @@ func ByDeleterField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newDeleterStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByInteractionsCount orders the results by interactions count.
+func ByInteractionsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newInteractionsStep(), opts...)
+	}
+}
+
+// ByInteractions orders the results by interactions terms.
+func ByInteractions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newInteractionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newCommentsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -217,11 +244,11 @@ func newCommentsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, CommentsTable, CommentsColumn),
 	)
 }
-func newInteractionsStep() *sqlgraph.Step {
+func newInteractingUsersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(InteractionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, InteractionsTable, InteractionsColumn),
+		sqlgraph.To(InteractingUsersInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, false, InteractingUsersTable, InteractingUsersPrimaryKey...),
 	)
 }
 func newTopicStep() *sqlgraph.Step {
@@ -243,5 +270,12 @@ func newDeleterStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(DeleterInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, DeleterTable, DeleterColumn),
+	)
+}
+func newInteractionsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(InteractionsInverseTable, InteractionsColumn),
+		sqlgraph.Edge(sqlgraph.O2M, true, InteractionsTable, InteractionsColumn),
 	)
 }

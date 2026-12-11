@@ -12,7 +12,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/CVWO/sample-go-app/internal/database/ent/comment"
 	"github.com/CVWO/sample-go-app/internal/database/ent/post"
-	"github.com/CVWO/sample-go-app/internal/database/ent/postinteraction"
 	"github.com/CVWO/sample-go-app/internal/database/ent/refreshtoken"
 	"github.com/CVWO/sample-go-app/internal/database/ent/topic"
 	"github.com/CVWO/sample-go-app/internal/database/ent/user"
@@ -199,19 +198,19 @@ func (_c *UserCreate) AddDeletedComments(v ...*Comment) *UserCreate {
 	return _c.AddDeletedCommentIDs(ids...)
 }
 
-// AddPostInteractionIDs adds the "post_interactions" edge to the PostInteraction entity by IDs.
-func (_c *UserCreate) AddPostInteractionIDs(ids ...int) *UserCreate {
-	_c.mutation.AddPostInteractionIDs(ids...)
+// AddInteractedPostIDs adds the "interacted_posts" edge to the Post entity by IDs.
+func (_c *UserCreate) AddInteractedPostIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddInteractedPostIDs(ids...)
 	return _c
 }
 
-// AddPostInteractions adds the "post_interactions" edges to the PostInteraction entity.
-func (_c *UserCreate) AddPostInteractions(v ...*PostInteraction) *UserCreate {
-	ids := make([]int, len(v))
+// AddInteractedPosts adds the "interacted_posts" edges to the Post entity.
+func (_c *UserCreate) AddInteractedPosts(v ...*Post) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddPostInteractionIDs(ids...)
+	return _c.AddInteractedPostIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -454,20 +453,24 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.PostInteractionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.InteractedPostsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.PostInteractionsTable,
-			Columns: []string{user.PostInteractionsColumn},
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   user.InteractedPostsTable,
+			Columns: user.InteractedPostsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(post.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		createE := &PostInteractionCreate{config: _c.config, mutation: newPostInteractionMutation(_c.config, OpCreate)}
+		createE.defaults()
+		_, specE := createE.createSpec()
+		edge.Target.Fields = specE.Fields
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

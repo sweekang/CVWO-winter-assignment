@@ -1146,30 +1146,30 @@ func (m *CommentMutation) ResetEdge(name string) error {
 // PostMutation represents an operation that mutates the Post nodes in the graph.
 type PostMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *uuid.UUID
-	title               *string
-	content             *string
-	created_at          *time.Time
-	updated_at          *time.Time
-	deleted_at          *time.Time
-	clearedFields       map[string]struct{}
-	comments            map[uuid.UUID]struct{}
-	removedcomments     map[uuid.UUID]struct{}
-	clearedcomments     bool
-	interactions        map[int]struct{}
-	removedinteractions map[int]struct{}
-	clearedinteractions bool
-	topic               *uuid.UUID
-	clearedtopic        bool
-	creator             *uuid.UUID
-	clearedcreator      bool
-	deleter             *uuid.UUID
-	cleareddeleter      bool
-	done                bool
-	oldValue            func(context.Context) (*Post, error)
-	predicates          []predicate.Post
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	title                    *string
+	content                  *string
+	created_at               *time.Time
+	updated_at               *time.Time
+	deleted_at               *time.Time
+	clearedFields            map[string]struct{}
+	comments                 map[uuid.UUID]struct{}
+	removedcomments          map[uuid.UUID]struct{}
+	clearedcomments          bool
+	interacting_users        map[uuid.UUID]struct{}
+	removedinteracting_users map[uuid.UUID]struct{}
+	clearedinteracting_users bool
+	topic                    *uuid.UUID
+	clearedtopic             bool
+	creator                  *uuid.UUID
+	clearedcreator           bool
+	deleter                  *uuid.UUID
+	cleareddeleter           bool
+	done                     bool
+	oldValue                 func(context.Context) (*Post, error)
+	predicates               []predicate.Post
 }
 
 var _ ent.Mutation = (*PostMutation)(nil)
@@ -1657,58 +1657,58 @@ func (m *PostMutation) ResetComments() {
 	m.removedcomments = nil
 }
 
-// AddInteractionIDs adds the "interactions" edge to the PostInteraction entity by ids.
-func (m *PostMutation) AddInteractionIDs(ids ...int) {
-	if m.interactions == nil {
-		m.interactions = make(map[int]struct{})
+// AddInteractingUserIDs adds the "interacting_users" edge to the User entity by ids.
+func (m *PostMutation) AddInteractingUserIDs(ids ...uuid.UUID) {
+	if m.interacting_users == nil {
+		m.interacting_users = make(map[uuid.UUID]struct{})
 	}
 	for i := range ids {
-		m.interactions[ids[i]] = struct{}{}
+		m.interacting_users[ids[i]] = struct{}{}
 	}
 }
 
-// ClearInteractions clears the "interactions" edge to the PostInteraction entity.
-func (m *PostMutation) ClearInteractions() {
-	m.clearedinteractions = true
+// ClearInteractingUsers clears the "interacting_users" edge to the User entity.
+func (m *PostMutation) ClearInteractingUsers() {
+	m.clearedinteracting_users = true
 }
 
-// InteractionsCleared reports if the "interactions" edge to the PostInteraction entity was cleared.
-func (m *PostMutation) InteractionsCleared() bool {
-	return m.clearedinteractions
+// InteractingUsersCleared reports if the "interacting_users" edge to the User entity was cleared.
+func (m *PostMutation) InteractingUsersCleared() bool {
+	return m.clearedinteracting_users
 }
 
-// RemoveInteractionIDs removes the "interactions" edge to the PostInteraction entity by IDs.
-func (m *PostMutation) RemoveInteractionIDs(ids ...int) {
-	if m.removedinteractions == nil {
-		m.removedinteractions = make(map[int]struct{})
+// RemoveInteractingUserIDs removes the "interacting_users" edge to the User entity by IDs.
+func (m *PostMutation) RemoveInteractingUserIDs(ids ...uuid.UUID) {
+	if m.removedinteracting_users == nil {
+		m.removedinteracting_users = make(map[uuid.UUID]struct{})
 	}
 	for i := range ids {
-		delete(m.interactions, ids[i])
-		m.removedinteractions[ids[i]] = struct{}{}
+		delete(m.interacting_users, ids[i])
+		m.removedinteracting_users[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedInteractions returns the removed IDs of the "interactions" edge to the PostInteraction entity.
-func (m *PostMutation) RemovedInteractionsIDs() (ids []int) {
-	for id := range m.removedinteractions {
+// RemovedInteractingUsers returns the removed IDs of the "interacting_users" edge to the User entity.
+func (m *PostMutation) RemovedInteractingUsersIDs() (ids []uuid.UUID) {
+	for id := range m.removedinteracting_users {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// InteractionsIDs returns the "interactions" edge IDs in the mutation.
-func (m *PostMutation) InteractionsIDs() (ids []int) {
-	for id := range m.interactions {
+// InteractingUsersIDs returns the "interacting_users" edge IDs in the mutation.
+func (m *PostMutation) InteractingUsersIDs() (ids []uuid.UUID) {
+	for id := range m.interacting_users {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetInteractions resets all changes to the "interactions" edge.
-func (m *PostMutation) ResetInteractions() {
-	m.interactions = nil
-	m.clearedinteractions = false
-	m.removedinteractions = nil
+// ResetInteractingUsers resets all changes to the "interacting_users" edge.
+func (m *PostMutation) ResetInteractingUsers() {
+	m.interacting_users = nil
+	m.clearedinteracting_users = false
+	m.removedinteracting_users = nil
 }
 
 // ClearTopic clears the "topic" edge to the Topic entity.
@@ -2095,8 +2095,8 @@ func (m *PostMutation) AddedEdges() []string {
 	if m.comments != nil {
 		edges = append(edges, post.EdgeComments)
 	}
-	if m.interactions != nil {
-		edges = append(edges, post.EdgeInteractions)
+	if m.interacting_users != nil {
+		edges = append(edges, post.EdgeInteractingUsers)
 	}
 	if m.topic != nil {
 		edges = append(edges, post.EdgeTopic)
@@ -2120,9 +2120,9 @@ func (m *PostMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case post.EdgeInteractions:
-		ids := make([]ent.Value, 0, len(m.interactions))
-		for id := range m.interactions {
+	case post.EdgeInteractingUsers:
+		ids := make([]ent.Value, 0, len(m.interacting_users))
+		for id := range m.interacting_users {
 			ids = append(ids, id)
 		}
 		return ids
@@ -2148,8 +2148,8 @@ func (m *PostMutation) RemovedEdges() []string {
 	if m.removedcomments != nil {
 		edges = append(edges, post.EdgeComments)
 	}
-	if m.removedinteractions != nil {
-		edges = append(edges, post.EdgeInteractions)
+	if m.removedinteracting_users != nil {
+		edges = append(edges, post.EdgeInteractingUsers)
 	}
 	return edges
 }
@@ -2164,9 +2164,9 @@ func (m *PostMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case post.EdgeInteractions:
-		ids := make([]ent.Value, 0, len(m.removedinteractions))
-		for id := range m.removedinteractions {
+	case post.EdgeInteractingUsers:
+		ids := make([]ent.Value, 0, len(m.removedinteracting_users))
+		for id := range m.removedinteracting_users {
 			ids = append(ids, id)
 		}
 		return ids
@@ -2180,8 +2180,8 @@ func (m *PostMutation) ClearedEdges() []string {
 	if m.clearedcomments {
 		edges = append(edges, post.EdgeComments)
 	}
-	if m.clearedinteractions {
-		edges = append(edges, post.EdgeInteractions)
+	if m.clearedinteracting_users {
+		edges = append(edges, post.EdgeInteractingUsers)
 	}
 	if m.clearedtopic {
 		edges = append(edges, post.EdgeTopic)
@@ -2201,8 +2201,8 @@ func (m *PostMutation) EdgeCleared(name string) bool {
 	switch name {
 	case post.EdgeComments:
 		return m.clearedcomments
-	case post.EdgeInteractions:
-		return m.clearedinteractions
+	case post.EdgeInteractingUsers:
+		return m.clearedinteracting_users
 	case post.EdgeTopic:
 		return m.clearedtopic
 	case post.EdgeCreator:
@@ -2237,8 +2237,8 @@ func (m *PostMutation) ResetEdge(name string) error {
 	case post.EdgeComments:
 		m.ResetComments()
 		return nil
-	case post.EdgeInteractions:
-		m.ResetInteractions()
+	case post.EdgeInteractingUsers:
+		m.ResetInteractingUsers()
 		return nil
 	case post.EdgeTopic:
 		m.ResetTopic()
@@ -2258,7 +2258,6 @@ type PostInteractionMutation struct {
 	config
 	op              Op
 	typ             string
-	id              *int
 	vote            *int16
 	addvote         *int16
 	last_interacted *time.Time
@@ -2291,38 +2290,6 @@ func newPostInteractionMutation(c config, op Op, opts ...postinteractionOption) 
 	return m
 }
 
-// withPostInteractionID sets the ID field of the mutation.
-func withPostInteractionID(id int) postinteractionOption {
-	return func(m *PostInteractionMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *PostInteraction
-		)
-		m.oldValue = func(ctx context.Context) (*PostInteraction, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().PostInteraction.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withPostInteraction sets the old PostInteraction of the mutation.
-func withPostInteraction(node *PostInteraction) postinteractionOption {
-	return func(m *PostInteractionMutation) {
-		m.oldValue = func(context.Context) (*PostInteraction, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
 // Client returns a new `ent.Client` from the mutation. If the mutation was
 // executed in a transaction (ent.Tx), a transactional client is returned.
 func (m PostInteractionMutation) Client() *Client {
@@ -2342,34 +2309,6 @@ func (m PostInteractionMutation) Tx() (*Tx, error) {
 	return tx, nil
 }
 
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *PostInteractionMutation) ID() (id int, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *PostInteractionMutation) IDs(ctx context.Context) ([]int, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []int{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().PostInteraction.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
 // SetPostID sets the "post_id" field.
 func (m *PostInteractionMutation) SetPostID(u uuid.UUID) {
 	m.post = &u
@@ -2382,23 +2321,6 @@ func (m *PostInteractionMutation) PostID() (r uuid.UUID, exists bool) {
 		return
 	}
 	return *v, true
-}
-
-// OldPostID returns the old "post_id" field's value of the PostInteraction entity.
-// If the PostInteraction object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *PostInteractionMutation) OldPostID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldPostID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldPostID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldPostID: %w", err)
-	}
-	return oldValue.PostID, nil
 }
 
 // ResetPostID resets all changes to the "post_id" field.
@@ -2420,23 +2342,6 @@ func (m *PostInteractionMutation) UserID() (r uuid.UUID, exists bool) {
 	return *v, true
 }
 
-// OldUserID returns the old "user_id" field's value of the PostInteraction entity.
-// If the PostInteraction object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *PostInteractionMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUserID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
-	}
-	return oldValue.UserID, nil
-}
-
 // ResetUserID resets all changes to the "user_id" field.
 func (m *PostInteractionMutation) ResetUserID() {
 	m.user = nil
@@ -2455,23 +2360,6 @@ func (m *PostInteractionMutation) Vote() (r int16, exists bool) {
 		return
 	}
 	return *v, true
-}
-
-// OldVote returns the old "vote" field's value of the PostInteraction entity.
-// If the PostInteraction object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *PostInteractionMutation) OldVote(ctx context.Context) (v int16, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldVote is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldVote requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldVote: %w", err)
-	}
-	return oldValue.Vote, nil
 }
 
 // AddVote adds i to the "vote" field.
@@ -2510,23 +2398,6 @@ func (m *PostInteractionMutation) LastInteracted() (r time.Time, exists bool) {
 		return
 	}
 	return *v, true
-}
-
-// OldLastInteracted returns the old "last_interacted" field's value of the PostInteraction entity.
-// If the PostInteraction object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *PostInteractionMutation) OldLastInteracted(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLastInteracted is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLastInteracted requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLastInteracted: %w", err)
-	}
-	return oldValue.LastInteracted, nil
 }
 
 // ResetLastInteracted resets all changes to the "last_interacted" field.
@@ -2659,17 +2530,7 @@ func (m *PostInteractionMutation) Field(name string) (ent.Value, bool) {
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
 func (m *PostInteractionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case postinteraction.FieldPostID:
-		return m.OldPostID(ctx)
-	case postinteraction.FieldUserID:
-		return m.OldUserID(ctx)
-	case postinteraction.FieldVote:
-		return m.OldVote(ctx)
-	case postinteraction.FieldLastInteracted:
-		return m.OldLastInteracted(ctx)
-	}
-	return nil, fmt.Errorf("unknown PostInteraction field %s", name)
+	return nil, errors.New("edge schema PostInteraction does not support getting old values")
 }
 
 // SetField sets the value of a field with the given name. It returns an error if
@@ -4450,43 +4311,43 @@ func (m *TopicMutation) ResetEdge(name string) error {
 // UserMutation represents an operation that mutates the User nodes in the graph.
 type UserMutation struct {
 	config
-	op                       Op
-	typ                      string
-	id                       *uuid.UUID
-	username                 *string
-	password_hash            *string
-	role                     *int
-	addrole                  *int
-	created_at               *time.Time
-	deleted_at               *time.Time
-	clearedFields            map[string]struct{}
-	refresh_tokens           map[uuid.UUID]struct{}
-	removedrefresh_tokens    map[uuid.UUID]struct{}
-	clearedrefresh_tokens    bool
-	created_topics           map[uuid.UUID]struct{}
-	removedcreated_topics    map[uuid.UUID]struct{}
-	clearedcreated_topics    bool
-	deleted_topics           map[uuid.UUID]struct{}
-	removeddeleted_topics    map[uuid.UUID]struct{}
-	cleareddeleted_topics    bool
-	created_posts            map[uuid.UUID]struct{}
-	removedcreated_posts     map[uuid.UUID]struct{}
-	clearedcreated_posts     bool
-	deleted_posts            map[uuid.UUID]struct{}
-	removeddeleted_posts     map[uuid.UUID]struct{}
-	cleareddeleted_posts     bool
-	created_comments         map[uuid.UUID]struct{}
-	removedcreated_comments  map[uuid.UUID]struct{}
-	clearedcreated_comments  bool
-	deleted_comments         map[uuid.UUID]struct{}
-	removeddeleted_comments  map[uuid.UUID]struct{}
-	cleareddeleted_comments  bool
-	post_interactions        map[int]struct{}
-	removedpost_interactions map[int]struct{}
-	clearedpost_interactions bool
-	done                     bool
-	oldValue                 func(context.Context) (*User, error)
-	predicates               []predicate.User
+	op                      Op
+	typ                     string
+	id                      *uuid.UUID
+	username                *string
+	password_hash           *string
+	role                    *int
+	addrole                 *int
+	created_at              *time.Time
+	deleted_at              *time.Time
+	clearedFields           map[string]struct{}
+	refresh_tokens          map[uuid.UUID]struct{}
+	removedrefresh_tokens   map[uuid.UUID]struct{}
+	clearedrefresh_tokens   bool
+	created_topics          map[uuid.UUID]struct{}
+	removedcreated_topics   map[uuid.UUID]struct{}
+	clearedcreated_topics   bool
+	deleted_topics          map[uuid.UUID]struct{}
+	removeddeleted_topics   map[uuid.UUID]struct{}
+	cleareddeleted_topics   bool
+	created_posts           map[uuid.UUID]struct{}
+	removedcreated_posts    map[uuid.UUID]struct{}
+	clearedcreated_posts    bool
+	deleted_posts           map[uuid.UUID]struct{}
+	removeddeleted_posts    map[uuid.UUID]struct{}
+	cleareddeleted_posts    bool
+	created_comments        map[uuid.UUID]struct{}
+	removedcreated_comments map[uuid.UUID]struct{}
+	clearedcreated_comments bool
+	deleted_comments        map[uuid.UUID]struct{}
+	removeddeleted_comments map[uuid.UUID]struct{}
+	cleareddeleted_comments bool
+	interacted_posts        map[uuid.UUID]struct{}
+	removedinteracted_posts map[uuid.UUID]struct{}
+	clearedinteracted_posts bool
+	done                    bool
+	oldValue                func(context.Context) (*User, error)
+	predicates              []predicate.User
 }
 
 var _ ent.Mutation = (*UserMutation)(nil)
@@ -5184,58 +5045,58 @@ func (m *UserMutation) ResetDeletedComments() {
 	m.removeddeleted_comments = nil
 }
 
-// AddPostInteractionIDs adds the "post_interactions" edge to the PostInteraction entity by ids.
-func (m *UserMutation) AddPostInteractionIDs(ids ...int) {
-	if m.post_interactions == nil {
-		m.post_interactions = make(map[int]struct{})
+// AddInteractedPostIDs adds the "interacted_posts" edge to the Post entity by ids.
+func (m *UserMutation) AddInteractedPostIDs(ids ...uuid.UUID) {
+	if m.interacted_posts == nil {
+		m.interacted_posts = make(map[uuid.UUID]struct{})
 	}
 	for i := range ids {
-		m.post_interactions[ids[i]] = struct{}{}
+		m.interacted_posts[ids[i]] = struct{}{}
 	}
 }
 
-// ClearPostInteractions clears the "post_interactions" edge to the PostInteraction entity.
-func (m *UserMutation) ClearPostInteractions() {
-	m.clearedpost_interactions = true
+// ClearInteractedPosts clears the "interacted_posts" edge to the Post entity.
+func (m *UserMutation) ClearInteractedPosts() {
+	m.clearedinteracted_posts = true
 }
 
-// PostInteractionsCleared reports if the "post_interactions" edge to the PostInteraction entity was cleared.
-func (m *UserMutation) PostInteractionsCleared() bool {
-	return m.clearedpost_interactions
+// InteractedPostsCleared reports if the "interacted_posts" edge to the Post entity was cleared.
+func (m *UserMutation) InteractedPostsCleared() bool {
+	return m.clearedinteracted_posts
 }
 
-// RemovePostInteractionIDs removes the "post_interactions" edge to the PostInteraction entity by IDs.
-func (m *UserMutation) RemovePostInteractionIDs(ids ...int) {
-	if m.removedpost_interactions == nil {
-		m.removedpost_interactions = make(map[int]struct{})
+// RemoveInteractedPostIDs removes the "interacted_posts" edge to the Post entity by IDs.
+func (m *UserMutation) RemoveInteractedPostIDs(ids ...uuid.UUID) {
+	if m.removedinteracted_posts == nil {
+		m.removedinteracted_posts = make(map[uuid.UUID]struct{})
 	}
 	for i := range ids {
-		delete(m.post_interactions, ids[i])
-		m.removedpost_interactions[ids[i]] = struct{}{}
+		delete(m.interacted_posts, ids[i])
+		m.removedinteracted_posts[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedPostInteractions returns the removed IDs of the "post_interactions" edge to the PostInteraction entity.
-func (m *UserMutation) RemovedPostInteractionsIDs() (ids []int) {
-	for id := range m.removedpost_interactions {
+// RemovedInteractedPosts returns the removed IDs of the "interacted_posts" edge to the Post entity.
+func (m *UserMutation) RemovedInteractedPostsIDs() (ids []uuid.UUID) {
+	for id := range m.removedinteracted_posts {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// PostInteractionsIDs returns the "post_interactions" edge IDs in the mutation.
-func (m *UserMutation) PostInteractionsIDs() (ids []int) {
-	for id := range m.post_interactions {
+// InteractedPostsIDs returns the "interacted_posts" edge IDs in the mutation.
+func (m *UserMutation) InteractedPostsIDs() (ids []uuid.UUID) {
+	for id := range m.interacted_posts {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetPostInteractions resets all changes to the "post_interactions" edge.
-func (m *UserMutation) ResetPostInteractions() {
-	m.post_interactions = nil
-	m.clearedpost_interactions = false
-	m.removedpost_interactions = nil
+// ResetInteractedPosts resets all changes to the "interacted_posts" edge.
+func (m *UserMutation) ResetInteractedPosts() {
+	m.interacted_posts = nil
+	m.clearedinteracted_posts = false
+	m.removedinteracted_posts = nil
 }
 
 // Where appends a list predicates to the UserMutation builder.
@@ -5485,8 +5346,8 @@ func (m *UserMutation) AddedEdges() []string {
 	if m.deleted_comments != nil {
 		edges = append(edges, user.EdgeDeletedComments)
 	}
-	if m.post_interactions != nil {
-		edges = append(edges, user.EdgePostInteractions)
+	if m.interacted_posts != nil {
+		edges = append(edges, user.EdgeInteractedPosts)
 	}
 	return edges
 }
@@ -5537,9 +5398,9 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case user.EdgePostInteractions:
-		ids := make([]ent.Value, 0, len(m.post_interactions))
-		for id := range m.post_interactions {
+	case user.EdgeInteractedPosts:
+		ids := make([]ent.Value, 0, len(m.interacted_posts))
+		for id := range m.interacted_posts {
 			ids = append(ids, id)
 		}
 		return ids
@@ -5571,8 +5432,8 @@ func (m *UserMutation) RemovedEdges() []string {
 	if m.removeddeleted_comments != nil {
 		edges = append(edges, user.EdgeDeletedComments)
 	}
-	if m.removedpost_interactions != nil {
-		edges = append(edges, user.EdgePostInteractions)
+	if m.removedinteracted_posts != nil {
+		edges = append(edges, user.EdgeInteractedPosts)
 	}
 	return edges
 }
@@ -5623,9 +5484,9 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case user.EdgePostInteractions:
-		ids := make([]ent.Value, 0, len(m.removedpost_interactions))
-		for id := range m.removedpost_interactions {
+	case user.EdgeInteractedPosts:
+		ids := make([]ent.Value, 0, len(m.removedinteracted_posts))
+		for id := range m.removedinteracted_posts {
 			ids = append(ids, id)
 		}
 		return ids
@@ -5657,8 +5518,8 @@ func (m *UserMutation) ClearedEdges() []string {
 	if m.cleareddeleted_comments {
 		edges = append(edges, user.EdgeDeletedComments)
 	}
-	if m.clearedpost_interactions {
-		edges = append(edges, user.EdgePostInteractions)
+	if m.clearedinteracted_posts {
+		edges = append(edges, user.EdgeInteractedPosts)
 	}
 	return edges
 }
@@ -5681,8 +5542,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedcreated_comments
 	case user.EdgeDeletedComments:
 		return m.cleareddeleted_comments
-	case user.EdgePostInteractions:
-		return m.clearedpost_interactions
+	case user.EdgeInteractedPosts:
+		return m.clearedinteracted_posts
 	}
 	return false
 }
@@ -5720,8 +5581,8 @@ func (m *UserMutation) ResetEdge(name string) error {
 	case user.EdgeDeletedComments:
 		m.ResetDeletedComments()
 		return nil
-	case user.EdgePostInteractions:
-		m.ResetPostInteractions()
+	case user.EdgeInteractedPosts:
+		m.ResetInteractedPosts()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)

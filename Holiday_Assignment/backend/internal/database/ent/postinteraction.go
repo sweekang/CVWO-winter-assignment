@@ -18,8 +18,6 @@ import (
 // PostInteraction is the model entity for the PostInteraction schema.
 type PostInteraction struct {
 	config `json:"-"`
-	// ID of the ent.
-	ID int `json:"id,omitempty"`
 	// PostID holds the value of the "post_id" field.
 	PostID uuid.UUID `json:"post_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
@@ -72,7 +70,7 @@ func (*PostInteraction) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case postinteraction.FieldID, postinteraction.FieldVote:
+		case postinteraction.FieldVote:
 			values[i] = new(sql.NullInt64)
 		case postinteraction.FieldLastInteracted:
 			values[i] = new(sql.NullTime)
@@ -93,12 +91,6 @@ func (_m *PostInteraction) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case postinteraction.FieldID:
-			value, ok := values[i].(*sql.NullInt64)
-			if !ok {
-				return fmt.Errorf("unexpected type %T for field id", value)
-			}
-			_m.ID = int(value.Int64)
 		case postinteraction.FieldPostID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field post_id", values[i])
@@ -168,7 +160,6 @@ func (_m *PostInteraction) Unwrap() *PostInteraction {
 func (_m *PostInteraction) String() string {
 	var builder strings.Builder
 	builder.WriteString("PostInteraction(")
-	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("post_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PostID))
 	builder.WriteString(", ")

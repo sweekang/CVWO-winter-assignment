@@ -24,15 +24,16 @@ import (
 // PostQuery is the builder for querying Post entities.
 type PostQuery struct {
 	config
-	ctx              *QueryContext
-	order            []post.OrderOption
-	inters           []Interceptor
-	predicates       []predicate.Post
-	withComments     *CommentQuery
-	withInteractions *PostInteractionQuery
-	withTopic        *TopicQuery
-	withCreator      *UserQuery
-	withDeleter      *UserQuery
+	ctx                  *QueryContext
+	order                []post.OrderOption
+	inters               []Interceptor
+	predicates           []predicate.Post
+	withComments         *CommentQuery
+	withInteractingUsers *UserQuery
+	withTopic            *TopicQuery
+	withCreator          *UserQuery
+	withDeleter          *UserQuery
+	withInteractions     *PostInteractionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -91,9 +92,9 @@ func (_q *PostQuery) QueryComments() *CommentQuery {
 	return query
 }
 
-// QueryInteractions chains the current query on the "interactions" edge.
-func (_q *PostQuery) QueryInteractions() *PostInteractionQuery {
-	query := (&PostInteractionClient{config: _q.config}).Query()
+// QueryInteractingUsers chains the current query on the "interacting_users" edge.
+func (_q *PostQuery) QueryInteractingUsers() *UserQuery {
+	query := (&UserClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -104,8 +105,8 @@ func (_q *PostQuery) QueryInteractions() *PostInteractionQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(post.Table, post.FieldID, selector),
-			sqlgraph.To(postinteraction.Table, postinteraction.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, post.InteractionsTable, post.InteractionsColumn),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, post.InteractingUsersTable, post.InteractingUsersPrimaryKey...),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -172,6 +173,28 @@ func (_q *PostQuery) QueryDeleter() *UserQuery {
 			sqlgraph.From(post.Table, post.FieldID, selector),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, post.DeleterTable, post.DeleterColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryInteractions chains the current query on the "interactions" edge.
+func (_q *PostQuery) QueryInteractions() *PostInteractionQuery {
+	query := (&PostInteractionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(post.Table, post.FieldID, selector),
+			sqlgraph.To(postinteraction.Table, postinteraction.PostColumn),
+			sqlgraph.Edge(sqlgraph.O2M, true, post.InteractionsTable, post.InteractionsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -366,16 +389,17 @@ func (_q *PostQuery) Clone() *PostQuery {
 		return nil
 	}
 	return &PostQuery{
-		config:           _q.config,
-		ctx:              _q.ctx.Clone(),
-		order:            append([]post.OrderOption{}, _q.order...),
-		inters:           append([]Interceptor{}, _q.inters...),
-		predicates:       append([]predicate.Post{}, _q.predicates...),
-		withComments:     _q.withComments.Clone(),
-		withInteractions: _q.withInteractions.Clone(),
-		withTopic:        _q.withTopic.Clone(),
-		withCreator:      _q.withCreator.Clone(),
-		withDeleter:      _q.withDeleter.Clone(),
+		config:               _q.config,
+		ctx:                  _q.ctx.Clone(),
+		order:                append([]post.OrderOption{}, _q.order...),
+		inters:               append([]Interceptor{}, _q.inters...),
+		predicates:           append([]predicate.Post{}, _q.predicates...),
+		withComments:         _q.withComments.Clone(),
+		withInteractingUsers: _q.withInteractingUsers.Clone(),
+		withTopic:            _q.withTopic.Clone(),
+		withCreator:          _q.withCreator.Clone(),
+		withDeleter:          _q.withDeleter.Clone(),
+		withInteractions:     _q.withInteractions.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -393,14 +417,14 @@ func (_q *PostQuery) WithComments(opts ...func(*CommentQuery)) *PostQuery {
 	return _q
 }
 
-// WithInteractions tells the query-builder to eager-load the nodes that are connected to
-// the "interactions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *PostQuery) WithInteractions(opts ...func(*PostInteractionQuery)) *PostQuery {
-	query := (&PostInteractionClient{config: _q.config}).Query()
+// WithInteractingUsers tells the query-builder to eager-load the nodes that are connected to
+// the "interacting_users" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *PostQuery) WithInteractingUsers(opts ...func(*UserQuery)) *PostQuery {
+	query := (&UserClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withInteractions = query
+	_q.withInteractingUsers = query
 	return _q
 }
 
@@ -434,6 +458,17 @@ func (_q *PostQuery) WithDeleter(opts ...func(*UserQuery)) *PostQuery {
 		opt(query)
 	}
 	_q.withDeleter = query
+	return _q
+}
+
+// WithInteractions tells the query-builder to eager-load the nodes that are connected to
+// the "interactions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *PostQuery) WithInteractions(opts ...func(*PostInteractionQuery)) *PostQuery {
+	query := (&PostInteractionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withInteractions = query
 	return _q
 }
 
@@ -515,12 +550,13 @@ func (_q *PostQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Post, e
 	var (
 		nodes       = []*Post{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [6]bool{
 			_q.withComments != nil,
-			_q.withInteractions != nil,
+			_q.withInteractingUsers != nil,
 			_q.withTopic != nil,
 			_q.withCreator != nil,
 			_q.withDeleter != nil,
+			_q.withInteractions != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -548,10 +584,10 @@ func (_q *PostQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Post, e
 			return nil, err
 		}
 	}
-	if query := _q.withInteractions; query != nil {
-		if err := _q.loadInteractions(ctx, query, nodes,
-			func(n *Post) { n.Edges.Interactions = []*PostInteraction{} },
-			func(n *Post, e *PostInteraction) { n.Edges.Interactions = append(n.Edges.Interactions, e) }); err != nil {
+	if query := _q.withInteractingUsers; query != nil {
+		if err := _q.loadInteractingUsers(ctx, query, nodes,
+			func(n *Post) { n.Edges.InteractingUsers = []*User{} },
+			func(n *Post, e *User) { n.Edges.InteractingUsers = append(n.Edges.InteractingUsers, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -570,6 +606,13 @@ func (_q *PostQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Post, e
 	if query := _q.withDeleter; query != nil {
 		if err := _q.loadDeleter(ctx, query, nodes, nil,
 			func(n *Post, e *User) { n.Edges.Deleter = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withInteractions; query != nil {
+		if err := _q.loadInteractions(ctx, query, nodes,
+			func(n *Post) { n.Edges.Interactions = []*PostInteraction{} },
+			func(n *Post, e *PostInteraction) { n.Edges.Interactions = append(n.Edges.Interactions, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -606,33 +649,64 @@ func (_q *PostQuery) loadComments(ctx context.Context, query *CommentQuery, node
 	}
 	return nil
 }
-func (_q *PostQuery) loadInteractions(ctx context.Context, query *PostInteractionQuery, nodes []*Post, init func(*Post), assign func(*Post, *PostInteraction)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Post)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
+func (_q *PostQuery) loadInteractingUsers(ctx context.Context, query *UserQuery, nodes []*Post, init func(*Post), assign func(*Post, *User)) error {
+	edgeIDs := make([]driver.Value, len(nodes))
+	byID := make(map[uuid.UUID]*Post)
+	nids := make(map[uuid.UUID]map[*Post]struct{})
+	for i, node := range nodes {
+		edgeIDs[i] = node.ID
+		byID[node.ID] = node
 		if init != nil {
-			init(nodes[i])
+			init(node)
 		}
 	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(postinteraction.FieldPostID)
+	query.Where(func(s *sql.Selector) {
+		joinT := sql.Table(post.InteractingUsersTable)
+		s.Join(joinT).On(s.C(user.FieldID), joinT.C(post.InteractingUsersPrimaryKey[1]))
+		s.Where(sql.InValues(joinT.C(post.InteractingUsersPrimaryKey[0]), edgeIDs...))
+		columns := s.SelectedColumns()
+		s.Select(joinT.C(post.InteractingUsersPrimaryKey[0]))
+		s.AppendSelect(columns...)
+		s.SetDistinct(false)
+	})
+	if err := query.prepareQuery(ctx); err != nil {
+		return err
 	}
-	query.Where(predicate.PostInteraction(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(post.InteractionsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
+	qr := QuerierFunc(func(ctx context.Context, q Query) (Value, error) {
+		return query.sqlAll(ctx, func(_ context.Context, spec *sqlgraph.QuerySpec) {
+			assign := spec.Assign
+			values := spec.ScanValues
+			spec.ScanValues = func(columns []string) ([]any, error) {
+				values, err := values(columns[1:])
+				if err != nil {
+					return nil, err
+				}
+				return append([]any{new(uuid.UUID)}, values...), nil
+			}
+			spec.Assign = func(columns []string, values []any) error {
+				outValue := *values[0].(*uuid.UUID)
+				inValue := *values[1].(*uuid.UUID)
+				if nids[inValue] == nil {
+					nids[inValue] = map[*Post]struct{}{byID[outValue]: {}}
+					return assign(columns[1:], values[1:])
+				}
+				nids[inValue][byID[outValue]] = struct{}{}
+				return nil
+			}
+		})
+	})
+	neighbors, err := withInterceptors[[]*User](ctx, query, qr, query.inters)
 	if err != nil {
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.PostID
-		node, ok := nodeids[fk]
+		nodes, ok := nids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "post_id" returned %v for node %v`, fk, n.ID)
+			return fmt.Errorf(`unexpected "interacting_users" node returned %v`, n.ID)
 		}
-		assign(node, n)
+		for kn := range nodes {
+			assign(kn, n)
+		}
 	}
 	return nil
 }
@@ -723,6 +797,36 @@ func (_q *PostQuery) loadDeleter(ctx context.Context, query *UserQuery, nodes []
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *PostQuery) loadInteractions(ctx context.Context, query *PostInteractionQuery, nodes []*Post, init func(*Post), assign func(*Post, *PostInteraction)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Post)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(postinteraction.FieldPostID)
+	}
+	query.Where(predicate.PostInteraction(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(post.InteractionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.PostID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "post_id" returned %v for node %v`, fk, n)
+		}
+		assign(node, n)
 	}
 	return nil
 }

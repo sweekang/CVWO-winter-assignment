@@ -459,21 +459,21 @@ func HasCommentsWith(preds ...predicate.Comment) predicate.Post {
 	})
 }
 
-// HasInteractions applies the HasEdge predicate on the "interactions" edge.
-func HasInteractions() predicate.Post {
+// HasInteractingUsers applies the HasEdge predicate on the "interacting_users" edge.
+func HasInteractingUsers() predicate.Post {
 	return predicate.Post(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, InteractionsTable, InteractionsColumn),
+			sqlgraph.Edge(sqlgraph.M2M, false, InteractingUsersTable, InteractingUsersPrimaryKey...),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasInteractionsWith applies the HasEdge predicate on the "interactions" edge with a given conditions (other predicates).
-func HasInteractionsWith(preds ...predicate.PostInteraction) predicate.Post {
+// HasInteractingUsersWith applies the HasEdge predicate on the "interacting_users" edge with a given conditions (other predicates).
+func HasInteractingUsersWith(preds ...predicate.User) predicate.Post {
 	return predicate.Post(func(s *sql.Selector) {
-		step := newInteractionsStep()
+		step := newInteractingUsersStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -543,6 +543,29 @@ func HasDeleter() predicate.Post {
 func HasDeleterWith(preds ...predicate.User) predicate.Post {
 	return predicate.Post(func(s *sql.Selector) {
 		step := newDeleterStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasInteractions applies the HasEdge predicate on the "interactions" edge.
+func HasInteractions() predicate.Post {
+	return predicate.Post(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, InteractionsTable, InteractionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasInteractionsWith applies the HasEdge predicate on the "interactions" edge with a given conditions (other predicates).
+func HasInteractionsWith(preds ...predicate.PostInteraction) predicate.Post {
+	return predicate.Post(func(s *sql.Selector) {
+		step := newInteractionsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

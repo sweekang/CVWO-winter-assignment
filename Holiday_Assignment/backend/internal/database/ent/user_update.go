@@ -13,7 +13,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/CVWO/sample-go-app/internal/database/ent/comment"
 	"github.com/CVWO/sample-go-app/internal/database/ent/post"
-	"github.com/CVWO/sample-go-app/internal/database/ent/postinteraction"
 	"github.com/CVWO/sample-go-app/internal/database/ent/predicate"
 	"github.com/CVWO/sample-go-app/internal/database/ent/refreshtoken"
 	"github.com/CVWO/sample-go-app/internal/database/ent/topic"
@@ -208,19 +207,19 @@ func (_u *UserUpdate) AddDeletedComments(v ...*Comment) *UserUpdate {
 	return _u.AddDeletedCommentIDs(ids...)
 }
 
-// AddPostInteractionIDs adds the "post_interactions" edge to the PostInteraction entity by IDs.
-func (_u *UserUpdate) AddPostInteractionIDs(ids ...int) *UserUpdate {
-	_u.mutation.AddPostInteractionIDs(ids...)
+// AddInteractedPostIDs adds the "interacted_posts" edge to the Post entity by IDs.
+func (_u *UserUpdate) AddInteractedPostIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddInteractedPostIDs(ids...)
 	return _u
 }
 
-// AddPostInteractions adds the "post_interactions" edges to the PostInteraction entity.
-func (_u *UserUpdate) AddPostInteractions(v ...*PostInteraction) *UserUpdate {
-	ids := make([]int, len(v))
+// AddInteractedPosts adds the "interacted_posts" edges to the Post entity.
+func (_u *UserUpdate) AddInteractedPosts(v ...*Post) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddPostInteractionIDs(ids...)
+	return _u.AddInteractedPostIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -375,25 +374,25 @@ func (_u *UserUpdate) RemoveDeletedComments(v ...*Comment) *UserUpdate {
 	return _u.RemoveDeletedCommentIDs(ids...)
 }
 
-// ClearPostInteractions clears all "post_interactions" edges to the PostInteraction entity.
-func (_u *UserUpdate) ClearPostInteractions() *UserUpdate {
-	_u.mutation.ClearPostInteractions()
+// ClearInteractedPosts clears all "interacted_posts" edges to the Post entity.
+func (_u *UserUpdate) ClearInteractedPosts() *UserUpdate {
+	_u.mutation.ClearInteractedPosts()
 	return _u
 }
 
-// RemovePostInteractionIDs removes the "post_interactions" edge to PostInteraction entities by IDs.
-func (_u *UserUpdate) RemovePostInteractionIDs(ids ...int) *UserUpdate {
-	_u.mutation.RemovePostInteractionIDs(ids...)
+// RemoveInteractedPostIDs removes the "interacted_posts" edge to Post entities by IDs.
+func (_u *UserUpdate) RemoveInteractedPostIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveInteractedPostIDs(ids...)
 	return _u
 }
 
-// RemovePostInteractions removes "post_interactions" edges to PostInteraction entities.
-func (_u *UserUpdate) RemovePostInteractions(v ...*PostInteraction) *UserUpdate {
-	ids := make([]int, len(v))
+// RemoveInteractedPosts removes "interacted_posts" edges to Post entities.
+func (_u *UserUpdate) RemoveInteractedPosts(v ...*Post) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemovePostInteractionIDs(ids...)
+	return _u.RemoveInteractedPostIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -783,49 +782,61 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.PostInteractionsCleared() {
+	if _u.mutation.InteractedPostsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.PostInteractionsTable,
-			Columns: []string{user.PostInteractionsColumn},
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   user.InteractedPostsTable,
+			Columns: user.InteractedPostsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(post.FieldID, field.TypeUUID),
 			},
 		}
+		createE := &PostInteractionCreate{config: _u.config, mutation: newPostInteractionMutation(_u.config, OpCreate)}
+		createE.defaults()
+		_, specE := createE.createSpec()
+		edge.Target.Fields = specE.Fields
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedPostInteractionsIDs(); len(nodes) > 0 && !_u.mutation.PostInteractionsCleared() {
+	if nodes := _u.mutation.RemovedInteractedPostsIDs(); len(nodes) > 0 && !_u.mutation.InteractedPostsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.PostInteractionsTable,
-			Columns: []string{user.PostInteractionsColumn},
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   user.InteractedPostsTable,
+			Columns: user.InteractedPostsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(post.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		createE := &PostInteractionCreate{config: _u.config, mutation: newPostInteractionMutation(_u.config, OpCreate)}
+		createE.defaults()
+		_, specE := createE.createSpec()
+		edge.Target.Fields = specE.Fields
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.PostInteractionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.InteractedPostsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.PostInteractionsTable,
-			Columns: []string{user.PostInteractionsColumn},
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   user.InteractedPostsTable,
+			Columns: user.InteractedPostsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(post.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		createE := &PostInteractionCreate{config: _u.config, mutation: newPostInteractionMutation(_u.config, OpCreate)}
+		createE.defaults()
+		_, specE := createE.createSpec()
+		edge.Target.Fields = specE.Fields
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -1022,19 +1033,19 @@ func (_u *UserUpdateOne) AddDeletedComments(v ...*Comment) *UserUpdateOne {
 	return _u.AddDeletedCommentIDs(ids...)
 }
 
-// AddPostInteractionIDs adds the "post_interactions" edge to the PostInteraction entity by IDs.
-func (_u *UserUpdateOne) AddPostInteractionIDs(ids ...int) *UserUpdateOne {
-	_u.mutation.AddPostInteractionIDs(ids...)
+// AddInteractedPostIDs adds the "interacted_posts" edge to the Post entity by IDs.
+func (_u *UserUpdateOne) AddInteractedPostIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddInteractedPostIDs(ids...)
 	return _u
 }
 
-// AddPostInteractions adds the "post_interactions" edges to the PostInteraction entity.
-func (_u *UserUpdateOne) AddPostInteractions(v ...*PostInteraction) *UserUpdateOne {
-	ids := make([]int, len(v))
+// AddInteractedPosts adds the "interacted_posts" edges to the Post entity.
+func (_u *UserUpdateOne) AddInteractedPosts(v ...*Post) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddPostInteractionIDs(ids...)
+	return _u.AddInteractedPostIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -1189,25 +1200,25 @@ func (_u *UserUpdateOne) RemoveDeletedComments(v ...*Comment) *UserUpdateOne {
 	return _u.RemoveDeletedCommentIDs(ids...)
 }
 
-// ClearPostInteractions clears all "post_interactions" edges to the PostInteraction entity.
-func (_u *UserUpdateOne) ClearPostInteractions() *UserUpdateOne {
-	_u.mutation.ClearPostInteractions()
+// ClearInteractedPosts clears all "interacted_posts" edges to the Post entity.
+func (_u *UserUpdateOne) ClearInteractedPosts() *UserUpdateOne {
+	_u.mutation.ClearInteractedPosts()
 	return _u
 }
 
-// RemovePostInteractionIDs removes the "post_interactions" edge to PostInteraction entities by IDs.
-func (_u *UserUpdateOne) RemovePostInteractionIDs(ids ...int) *UserUpdateOne {
-	_u.mutation.RemovePostInteractionIDs(ids...)
+// RemoveInteractedPostIDs removes the "interacted_posts" edge to Post entities by IDs.
+func (_u *UserUpdateOne) RemoveInteractedPostIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveInteractedPostIDs(ids...)
 	return _u
 }
 
-// RemovePostInteractions removes "post_interactions" edges to PostInteraction entities.
-func (_u *UserUpdateOne) RemovePostInteractions(v ...*PostInteraction) *UserUpdateOne {
-	ids := make([]int, len(v))
+// RemoveInteractedPosts removes "interacted_posts" edges to Post entities.
+func (_u *UserUpdateOne) RemoveInteractedPosts(v ...*Post) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemovePostInteractionIDs(ids...)
+	return _u.RemoveInteractedPostIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -1627,49 +1638,61 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.PostInteractionsCleared() {
+	if _u.mutation.InteractedPostsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.PostInteractionsTable,
-			Columns: []string{user.PostInteractionsColumn},
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   user.InteractedPostsTable,
+			Columns: user.InteractedPostsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(post.FieldID, field.TypeUUID),
 			},
 		}
+		createE := &PostInteractionCreate{config: _u.config, mutation: newPostInteractionMutation(_u.config, OpCreate)}
+		createE.defaults()
+		_, specE := createE.createSpec()
+		edge.Target.Fields = specE.Fields
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedPostInteractionsIDs(); len(nodes) > 0 && !_u.mutation.PostInteractionsCleared() {
+	if nodes := _u.mutation.RemovedInteractedPostsIDs(); len(nodes) > 0 && !_u.mutation.InteractedPostsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.PostInteractionsTable,
-			Columns: []string{user.PostInteractionsColumn},
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   user.InteractedPostsTable,
+			Columns: user.InteractedPostsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(post.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		createE := &PostInteractionCreate{config: _u.config, mutation: newPostInteractionMutation(_u.config, OpCreate)}
+		createE.defaults()
+		_, specE := createE.createSpec()
+		edge.Target.Fields = specE.Fields
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.PostInteractionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.InteractedPostsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.PostInteractionsTable,
-			Columns: []string{user.PostInteractionsColumn},
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   user.InteractedPostsTable,
+			Columns: user.InteractedPostsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(post.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		createE := &PostInteractionCreate{config: _u.config, mutation: newPostInteractionMutation(_u.config, OpCreate)}
+		createE.defaults()
+		_, specE := createE.createSpec()
+		edge.Target.Fields = specE.Fields
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &User{config: _u.config}

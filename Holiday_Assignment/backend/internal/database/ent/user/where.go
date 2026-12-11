@@ -502,12 +502,35 @@ func HasDeletedCommentsWith(preds ...predicate.Comment) predicate.User {
 	})
 }
 
+// HasInteractedPosts applies the HasEdge predicate on the "interacted_posts" edge.
+func HasInteractedPosts() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, InteractedPostsTable, InteractedPostsPrimaryKey...),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasInteractedPostsWith applies the HasEdge predicate on the "interacted_posts" edge with a given conditions (other predicates).
+func HasInteractedPostsWith(preds ...predicate.Post) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newInteractedPostsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasPostInteractions applies the HasEdge predicate on the "post_interactions" edge.
 func HasPostInteractions() predicate.User {
 	return predicate.User(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, PostInteractionsTable, PostInteractionsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, true, PostInteractionsTable, PostInteractionsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})

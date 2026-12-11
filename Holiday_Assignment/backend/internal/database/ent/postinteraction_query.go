@@ -10,7 +10,6 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
-	"entgo.io/ent/schema/field"
 	"github.com/CVWO/sample-go-app/internal/database/ent/post"
 	"github.com/CVWO/sample-go-app/internal/database/ent/postinteraction"
 	"github.com/CVWO/sample-go-app/internal/database/ent/predicate"
@@ -75,9 +74,9 @@ func (_q *PostInteractionQuery) QueryPost() *PostQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(postinteraction.Table, postinteraction.FieldID, selector),
+			sqlgraph.From(postinteraction.Table, postinteraction.PostColumn, selector),
 			sqlgraph.To(post.Table, post.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, postinteraction.PostTable, postinteraction.PostColumn),
+			sqlgraph.Edge(sqlgraph.M2O, false, postinteraction.PostTable, postinteraction.PostColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -97,9 +96,9 @@ func (_q *PostInteractionQuery) QueryUser() *UserQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(postinteraction.Table, postinteraction.FieldID, selector),
+			sqlgraph.From(postinteraction.Table, postinteraction.UserColumn, selector),
 			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, postinteraction.UserTable, postinteraction.UserColumn),
+			sqlgraph.Edge(sqlgraph.M2O, false, postinteraction.UserTable, postinteraction.UserColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -129,29 +128,6 @@ func (_q *PostInteractionQuery) FirstX(ctx context.Context) *PostInteraction {
 	return node
 }
 
-// FirstID returns the first PostInteraction ID from the query.
-// Returns a *NotFoundError when no PostInteraction ID was found.
-func (_q *PostInteractionQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
-	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
-		return
-	}
-	if len(ids) == 0 {
-		err = &NotFoundError{postinteraction.Label}
-		return
-	}
-	return ids[0], nil
-}
-
-// FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *PostInteractionQuery) FirstIDX(ctx context.Context) int {
-	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
-		panic(err)
-	}
-	return id
-}
-
 // Only returns a single PostInteraction entity found by the query, ensuring it only returns one.
 // Returns a *NotSingularError when more than one PostInteraction entity is found.
 // Returns a *NotFoundError when no PostInteraction entities are found.
@@ -179,34 +155,6 @@ func (_q *PostInteractionQuery) OnlyX(ctx context.Context) *PostInteraction {
 	return node
 }
 
-// OnlyID is like Only, but returns the only PostInteraction ID in the query.
-// Returns a *NotSingularError when more than one PostInteraction ID is found.
-// Returns a *NotFoundError when no entities are found.
-func (_q *PostInteractionQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
-	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
-		return
-	}
-	switch len(ids) {
-	case 1:
-		id = ids[0]
-	case 0:
-		err = &NotFoundError{postinteraction.Label}
-	default:
-		err = &NotSingularError{postinteraction.Label}
-	}
-	return
-}
-
-// OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *PostInteractionQuery) OnlyIDX(ctx context.Context) int {
-	id, err := _q.OnlyID(ctx)
-	if err != nil {
-		panic(err)
-	}
-	return id
-}
-
 // All executes the query and returns a list of PostInteractions.
 func (_q *PostInteractionQuery) All(ctx context.Context) ([]*PostInteraction, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryAll)
@@ -224,27 +172,6 @@ func (_q *PostInteractionQuery) AllX(ctx context.Context) []*PostInteraction {
 		panic(err)
 	}
 	return nodes
-}
-
-// IDs executes the query and returns a list of PostInteraction IDs.
-func (_q *PostInteractionQuery) IDs(ctx context.Context) (ids []int, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
-		_q.Unique(true)
-	}
-	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
-	if err = _q.Select(postinteraction.FieldID).Scan(ctx, &ids); err != nil {
-		return nil, err
-	}
-	return ids, nil
-}
-
-// IDsX is like IDs, but panics if an error occurs.
-func (_q *PostInteractionQuery) IDsX(ctx context.Context) []int {
-	ids, err := _q.IDs(ctx)
-	if err != nil {
-		panic(err)
-	}
-	return ids
 }
 
 // Count returns the count of the given query.
@@ -268,7 +195,7 @@ func (_q *PostInteractionQuery) CountX(ctx context.Context) int {
 // Exist returns true if the query has elements in the graph.
 func (_q *PostInteractionQuery) Exist(ctx context.Context) (bool, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryExist)
-	switch _, err := _q.FirstID(ctx); {
+	switch _, err := _q.First(ctx); {
 	case IsNotFound(err):
 		return false, nil
 	case err != nil:
@@ -506,15 +433,13 @@ func (_q *PostInteractionQuery) loadUser(ctx context.Context, query *UserQuery, 
 
 func (_q *PostInteractionQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
-	_spec.Node.Columns = _q.ctx.Fields
-	if len(_q.ctx.Fields) > 0 {
-		_spec.Unique = _q.ctx.Unique != nil && *_q.ctx.Unique
-	}
+	_spec.Unique = false
+	_spec.Node.Columns = nil
 	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
 }
 
 func (_q *PostInteractionQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(postinteraction.Table, postinteraction.Columns, sqlgraph.NewFieldSpec(postinteraction.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(postinteraction.Table, postinteraction.Columns, nil)
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -523,11 +448,8 @@ func (_q *PostInteractionQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, postinteraction.FieldID)
 		for i := range fields {
-			if fields[i] != postinteraction.FieldID {
-				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
-			}
+			_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 		}
 		if _q.withPost != nil {
 			_spec.Node.AddColumnOnce(postinteraction.FieldPostID)

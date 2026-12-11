@@ -17,6 +17,7 @@ func GetRoutes(client *ent.Client) func(r chi.Router) {
 		registerList(r, client, "posts", dataaccess.QueryPosts)
 		registerList(r, client, "comments", dataaccess.QueryComments)
 		registerList(r, client, "refresh-tokens", dataaccess.QueryRefreshTokens)
+		registerList(r, client, "post-interactions", dataaccess.QueryPostInteractions)
 	}
 }
 

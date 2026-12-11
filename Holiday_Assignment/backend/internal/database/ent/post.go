@@ -46,17 +46,19 @@ type Post struct {
 type PostEdges struct {
 	// Comments holds the value of the comments edge.
 	Comments []*Comment `json:"comments,omitempty"`
-	// Interactions holds the value of the interactions edge.
-	Interactions []*PostInteraction `json:"interactions,omitempty"`
+	// InteractingUsers holds the value of the interacting_users edge.
+	InteractingUsers []*User `json:"interacting_users,omitempty"`
 	// Topic holds the value of the topic edge.
 	Topic *Topic `json:"topic,omitempty"`
 	// Creator holds the value of the creator edge.
 	Creator *User `json:"creator,omitempty"`
 	// Deleter holds the value of the deleter edge.
 	Deleter *User `json:"deleter,omitempty"`
+	// Interactions holds the value of the interactions edge.
+	Interactions []*PostInteraction `json:"interactions,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [6]bool
 }
 
 // CommentsOrErr returns the Comments value or an error if the edge
@@ -68,13 +70,13 @@ func (e PostEdges) CommentsOrErr() ([]*Comment, error) {
 	return nil, &NotLoadedError{edge: "comments"}
 }
 
-// InteractionsOrErr returns the Interactions value or an error if the edge
+// InteractingUsersOrErr returns the InteractingUsers value or an error if the edge
 // was not loaded in eager-loading.
-func (e PostEdges) InteractionsOrErr() ([]*PostInteraction, error) {
+func (e PostEdges) InteractingUsersOrErr() ([]*User, error) {
 	if e.loadedTypes[1] {
-		return e.Interactions, nil
+		return e.InteractingUsers, nil
 	}
-	return nil, &NotLoadedError{edge: "interactions"}
+	return nil, &NotLoadedError{edge: "interacting_users"}
 }
 
 // TopicOrErr returns the Topic value or an error if the edge
@@ -108,6 +110,15 @@ func (e PostEdges) DeleterOrErr() (*User, error) {
 		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "deleter"}
+}
+
+// InteractionsOrErr returns the Interactions value or an error if the edge
+// was not loaded in eager-loading.
+func (e PostEdges) InteractionsOrErr() ([]*PostInteraction, error) {
+	if e.loadedTypes[5] {
+		return e.Interactions, nil
+	}
+	return nil, &NotLoadedError{edge: "interactions"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -213,9 +224,9 @@ func (_m *Post) QueryComments() *CommentQuery {
 	return NewPostClient(_m.config).QueryComments(_m)
 }
 
-// QueryInteractions queries the "interactions" edge of the Post entity.
-func (_m *Post) QueryInteractions() *PostInteractionQuery {
-	return NewPostClient(_m.config).QueryInteractions(_m)
+// QueryInteractingUsers queries the "interacting_users" edge of the Post entity.
+func (_m *Post) QueryInteractingUsers() *UserQuery {
+	return NewPostClient(_m.config).QueryInteractingUsers(_m)
 }
 
 // QueryTopic queries the "topic" edge of the Post entity.
@@ -231,6 +242,11 @@ func (_m *Post) QueryCreator() *UserQuery {
 // QueryDeleter queries the "deleter" edge of the Post entity.
 func (_m *Post) QueryDeleter() *UserQuery {
 	return NewPostClient(_m.config).QueryDeleter(_m)
+}
+
+// QueryInteractions queries the "interactions" edge of the Post entity.
+func (_m *Post) QueryInteractions() *PostInteractionQuery {
+	return NewPostClient(_m.config).QueryInteractions(_m)
 }
 
 // Update returns a builder for updating this Post.

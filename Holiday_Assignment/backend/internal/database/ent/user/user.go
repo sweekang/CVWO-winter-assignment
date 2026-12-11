@@ -39,6 +39,8 @@ const (
 	EdgeCreatedComments = "created_comments"
 	// EdgeDeletedComments holds the string denoting the deleted_comments edge name in mutations.
 	EdgeDeletedComments = "deleted_comments"
+	// EdgeInteractedPosts holds the string denoting the interacted_posts edge name in mutations.
+	EdgeInteractedPosts = "interacted_posts"
 	// EdgePostInteractions holds the string denoting the post_interactions edge name in mutations.
 	EdgePostInteractions = "post_interactions"
 	// Table holds the table name of the user in the database.
@@ -92,6 +94,11 @@ const (
 	DeletedCommentsInverseTable = "comments"
 	// DeletedCommentsColumn is the table column denoting the deleted_comments relation/edge.
 	DeletedCommentsColumn = "deleted_by"
+	// InteractedPostsTable is the table that holds the interacted_posts relation/edge. The primary key declared below.
+	InteractedPostsTable = "post_interactions"
+	// InteractedPostsInverseTable is the table name for the Post entity.
+	// It exists in this package in order to avoid circular dependency with the "post" package.
+	InteractedPostsInverseTable = "posts"
 	// PostInteractionsTable is the table that holds the post_interactions relation/edge.
 	PostInteractionsTable = "post_interactions"
 	// PostInteractionsInverseTable is the table name for the PostInteraction entity.
@@ -110,6 +117,12 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldDeletedAt,
 }
+
+var (
+	// InteractedPostsPrimaryKey and InteractedPostsColumn2 are the table columns denoting the
+	// primary key for the interacted_posts relation (M2M).
+	InteractedPostsPrimaryKey = []string{"post_id", "user_id"}
+)
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
@@ -265,6 +278,20 @@ func ByDeletedComments(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByInteractedPostsCount orders the results by interacted_posts count.
+func ByInteractedPostsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newInteractedPostsStep(), opts...)
+	}
+}
+
+// ByInteractedPosts orders the results by interacted_posts terms.
+func ByInteractedPosts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newInteractedPostsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByPostInteractionsCount orders the results by post_interactions count.
 func ByPostInteractionsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -327,10 +354,17 @@ func newDeletedCommentsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, DeletedCommentsTable, DeletedCommentsColumn),
 	)
 }
+func newInteractedPostsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(InteractedPostsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, true, InteractedPostsTable, InteractedPostsPrimaryKey...),
+	)
+}
 func newPostInteractionsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(PostInteractionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, PostInteractionsTable, PostInteractionsColumn),
+		sqlgraph.To(PostInteractionsInverseTable, PostInteractionsColumn),
+		sqlgraph.Edge(sqlgraph.O2M, true, PostInteractionsTable, PostInteractionsColumn),
 	)
 }

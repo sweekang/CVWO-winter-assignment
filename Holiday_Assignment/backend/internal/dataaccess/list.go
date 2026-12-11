@@ -59,3 +59,7 @@ func QueryRefreshTokens(ctx context.Context, client *ent.Client) ([]models.Refre
 	)
 	return QueryAll(ctx, query.All, toRefreshTokenMetadata)
 }
+
+func QueryPostInteractions(ctx context.Context, client *ent.Client) ([]models.PostInteraction, error) {
+	return QueryAll(ctx, client.PostInteraction.Query().All, toPostInteraction)
+}
