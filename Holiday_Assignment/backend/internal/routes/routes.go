@@ -11,7 +11,6 @@ import (
 
 func GetRoutes(client *ent.Client) func(r chi.Router) {
 	return func(r chi.Router) {
-		// Each resource is declared once: its name supplies the URL and messages.
 		registerList(r, client, "users", dataaccess.QueryUsers)
 		registerList(r, client, "topics", dataaccess.QueryTopics)
 		registerList(r, client, "posts", dataaccess.QueryPosts)

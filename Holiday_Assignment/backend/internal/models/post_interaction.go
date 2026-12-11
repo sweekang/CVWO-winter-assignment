@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// PostInteraction is identified by the post/user pair, without a separate ID.
+// No ID for PostInteraction. PK is postID and userID
 type PostInteraction struct {
 	PostID         uuid.UUID `json:"post_id"`
 	UserID         uuid.UUID `json:"user_id"`
