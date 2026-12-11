@@ -15,17 +15,17 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	err := run()
+	if err != nil {
 		log.Fatal(err)
 	}
 }
 
 func run() error {
-	
 	// load env variables
 	err := godotenv.Load()
 	if err != nil {
-		log.Fatal("Error loading .env file")
+		return fmt.Errorf("load .env: %w", err)
 	}
 
 	// attempt db connection
@@ -44,7 +44,7 @@ func run() error {
 	defer client.Close()
 
 	log.Println("Database connection verified")
-	r := router.Setup()
+	r := router.Setup(client)
 	log.Println("Listening on port 8000 at http://localhost:8000!")
 
 	return http.ListenAndServe(":8000", r)

@@ -7,26 +7,20 @@ import (
 
 	"github.com/CVWO/sample-go-app/internal/api"
 	users "github.com/CVWO/sample-go-app/internal/dataaccess"
-	"github.com/CVWO/sample-go-app/internal/database"
+	"github.com/CVWO/sample-go-app/internal/database/ent"
 )
 
 const (
 	ListUsers = "users.HandleList"
 
 	SuccessfulListUsersMessage = "Successfully listed users"
-	ErrRetrieveDatabase        = "Failed to retrieve database in %s"
 	ErrRetrieveUsers           = "Failed to retrieve users in %s"
 	ErrEncodeView              = "Failed to retrieve users in %s"
 )
 
-func HandleList(w http.ResponseWriter, r *http.Request) (*api.Response, error) {
-	db, err := database.GetDB()
-
-	if err != nil {
-		return nil, fmt.Errorf(ErrRetrieveDatabase+": %w", ListUsers, err)
-	}
-
-	users, err := users.List(db)
+func HandleList(w http.ResponseWriter, r *http.Request, client *ent.Client) (*api.Response, error) {
+	// The request context cancels database work if the client disconnects.
+	users, err := users.List(r.Context(), client)
 	if err != nil {
 		return nil, fmt.Errorf(ErrRetrieveUsers+": %w", ListUsers, err)
 	}

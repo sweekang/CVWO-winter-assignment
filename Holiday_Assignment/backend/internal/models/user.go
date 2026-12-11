@@ -1,12 +1,8 @@
 package models
 
-import "fmt"
+import "github.com/google/uuid"
 
 type User struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
-}
-
-func (user *User) Greet() string {
-	return fmt.Sprintf("Hello, I am %s", user.Name)
+	ID       uuid.UUID `json:"id"`
+	Username string    `json:"username"`
 }
