@@ -6,7 +6,7 @@ import (
 
 type Payload struct {
 	Meta json.RawMessage `json:"meta,omitempty"`
-	Data json.RawMessage `json:"data,omitempty"`
+	Data any             `json:"data,omitempty"`
 }
 
 type Response struct {

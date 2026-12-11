@@ -6,3 +6,6 @@
 # Editor
 .idea/*
 .vscode/*
+
+# My learnings
+internal/database/ent_basics.md
