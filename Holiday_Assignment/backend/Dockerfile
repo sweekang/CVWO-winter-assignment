@@ -10,5 +10,5 @@ RUN adduser -D app
 USER app
 COPY --from=build /out/server /server
 COPY --from=build /src/migrations /migrations
-EXPOSE 8080
+EXPOSE 8000
 CMD ["/server"]
