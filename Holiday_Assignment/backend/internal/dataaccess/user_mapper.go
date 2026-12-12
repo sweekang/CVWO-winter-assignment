@@ -11,3 +11,20 @@ func toUser(row *ent.User) models.User {
 		Username: row.Username,
 	}
 }
+
+func toUserCredentials(row *ent.User) UserCredentials {
+	return UserCredentials{
+		ID:           row.ID,
+		Username:     row.Username,
+		PasswordHash: row.PasswordHash,
+		Role:         row.Role,
+	}
+}
+
+func toActiveUser(row *ent.User) ActiveUser {
+	return ActiveUser{
+		ID:       row.ID,
+		Username: row.Username,
+		Role:     row.Role,
+	}
+}

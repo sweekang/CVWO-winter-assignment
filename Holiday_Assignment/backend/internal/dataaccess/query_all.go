@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/CVWO/sample-go-app/internal/database/ent"
-	"github.com/CVWO/sample-go-app/internal/database/ent/refreshtoken"
 	"github.com/CVWO/sample-go-app/internal/database/ent/user"
 	"github.com/CVWO/sample-go-app/internal/models"
 )
@@ -49,14 +48,7 @@ func QueryComments(ctx context.Context, client *ent.Client) ([]models.Comment, e
 }
 
 func QueryRefreshTokens(ctx context.Context, client *ent.Client) ([]models.RefreshTokenMetadata, error) {
-	// do not retrieve token hashes.\
-	query := client.RefreshToken.Query().Select(
-		refreshtoken.FieldID,
-		refreshtoken.FieldUserID,
-		refreshtoken.FieldExpiresAt,
-		refreshtoken.FieldRevokedAt,
-		refreshtoken.FieldCreatedAt,
-	)
+	query := refreshTokenMetadataQuery(client)
 	return QueryAll(ctx, query.All, toRefreshTokenMetadata)
 }
 
