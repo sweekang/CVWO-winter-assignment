@@ -9,3 +9,7 @@
 
 # My learnings
 internal/database/ent_basics.md
+
+# Local Go tests
+*_test.go
+*.test.go
