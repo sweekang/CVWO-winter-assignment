@@ -9,15 +9,18 @@ import (
 	"github.com/CVWO/sample-go-app/internal/models"
 )
 
-// Does not filter out expired and revoked records.
-// Auth code handles validity checks
-func FindRefreshTokenByHash(ctx context.Context, client *ent.Client, hash []byte) (models.RefreshTokenMetadata, error) {
+func QueryRefreshTokens(ctx context.Context, client *ent.Client) ([]models.RefreshTokenMetadata, error) {
+	query := refreshTokenMetadataQuery(client)
+	return QueryAll(ctx, query.All, toRefreshTokenMetadata)
+}
 
+// FindRefreshTokenByHash includes expired and revoked records for authentication
+// code to validate. The stored hash is never selected or returned.
+func FindRefreshTokenByHash(ctx context.Context, client *ent.Client, hash []byte) (models.RefreshTokenMetadata, error) {
 	query := refreshTokenMetadataQuery(client, refreshtoken.TokenHashEQ(hash))
 	return QueryOne(ctx, query.Only, toRefreshTokenMetadata)
 }
 
-// Look up not including hash for query_all and query_one
 func refreshTokenMetadataQuery(client *ent.Client, filters ...predicate.RefreshToken) *ent.RefreshTokenSelect {
 	return client.RefreshToken.Query().Where(filters...).Select(
 		refreshtoken.FieldID,
@@ -26,4 +29,14 @@ func refreshTokenMetadataQuery(client *ent.Client, filters ...predicate.RefreshT
 		refreshtoken.FieldRevokedAt,
 		refreshtoken.FieldCreatedAt,
 	)
+}
+
+func toRefreshTokenMetadata(row *ent.RefreshToken) models.RefreshTokenMetadata {
+	return models.RefreshTokenMetadata{
+		ID:        row.ID,
+		UserID:    row.UserID,
+		ExpiresAt: row.ExpiresAt,
+		RevokedAt: row.RevokedAt,
+		CreatedAt: row.CreatedAt,
+	}
 }
