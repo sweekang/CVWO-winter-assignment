@@ -16,10 +16,8 @@ var ErrUsernameTaken = fmt.Errorf("username is already in use")
 // UserCredentials used only internally.
 // Password hash is excluded from JSON.
 type UserCredentials struct {
-	ID           uuid.UUID `json:"id"`
-	Username     string    `json:"username"`
-	PasswordHash string    `json:"-"`
-	Role         int       `json:"role"`
+	ActiveUser
+	PasswordHash string `json:"-"`
 }
 
 type ActiveUser struct {
@@ -53,8 +51,8 @@ func QueryUsers(ctx context.Context, client *ent.Client) ([]models.User, error) 
 	return QueryAll(ctx, query.All, toUser)
 }
 
-// FindUserForLogin retrieves credentials for a non-deleted user.
-// Password comparison and generic login errors belong in authentication code.
+// Retrieves credentials for a non-deleted user.
+// Password validation in auth service.
 func FindUserForLogin(ctx context.Context, client *ent.Client, username string) (UserCredentials, error) {
 	query := client.User.Query().Select(
 		user.FieldID,
@@ -94,10 +92,8 @@ func toUser(row *ent.User) models.User {
 
 func toUserCredentials(row *ent.User) UserCredentials {
 	return UserCredentials{
-		ID:           row.ID,
-		Username:     row.Username,
+		ActiveUser:   toActiveUser(row),
 		PasswordHash: row.PasswordHash,
-		Role:         row.Role,
 	}
 }
 
