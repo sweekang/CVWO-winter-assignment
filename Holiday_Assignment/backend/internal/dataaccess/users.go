@@ -2,6 +2,7 @@ package dataaccess
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/CVWO/sample-go-app/internal/database/ent"
 	"github.com/CVWO/sample-go-app/internal/database/ent/predicate"
@@ -10,7 +11,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// UserCredentials is an internal login result. Its password hash is excluded from JSON.
+var ErrUsernameTaken = fmt.Errorf("username is already in use")
+
+// UserCredentials used only internally.
+// Password hash is excluded from JSON.
 type UserCredentials struct {
 	ID           uuid.UUID `json:"id"`
 	Username     string    `json:"username"`
@@ -18,11 +22,26 @@ type UserCredentials struct {
 	Role         int       `json:"role"`
 }
 
-// ActiveUser supplies identity and role for a user whose deleted_at is NULL.
 type ActiveUser struct {
 	ID       uuid.UUID `json:"id"`
 	Username string    `json:"username"`
 	Role     int       `json:"role"`
+}
+
+func InsertUser(ctx context.Context, client *ent.Client, username, passwordHash string) (models.User, error) {
+	row, err := client.User.Create().
+		SetUsername(username).
+		SetPasswordHash(passwordHash).
+		SetRole(0).
+		Save(ctx)
+
+	if err != nil {
+		if isUniqueViolation(err, "users_username_lower_key") {
+			return models.User{}, ErrUsernameTaken
+		}
+		return models.User{}, fmt.Errorf("insert user: %w", err)
+	}
+	return toUser(row), nil
 }
 
 func QueryUsers(ctx context.Context, client *ent.Client) ([]models.User, error) {

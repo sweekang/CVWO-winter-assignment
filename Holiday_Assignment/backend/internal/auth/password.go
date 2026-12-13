@@ -29,7 +29,8 @@ func ValidatePassword(password string) error {
 
 // argon includes parameters and salt in encoded hash.
 func HashPassword(password string) (string, error) {
-	if err := ValidatePassword(password); err != nil {
+	err := ValidatePassword(password)
+	if err != nil {
 		return "", err
 	}
 
@@ -40,7 +41,7 @@ func HashPassword(password string) (string, error) {
 	return hash, nil
 }
 
-// mismatch returns (false, nil) 
+// mismatch returns (false, nil)
 // invalid stored hash returns (false, error).
 func VerifyPassword(password string, hash string) (bool, error) {
 	match, err := argon2id.ComparePasswordAndHash(password, hash)

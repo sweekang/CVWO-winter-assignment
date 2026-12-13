@@ -11,6 +11,8 @@ import (
 
 func GetRoutes(client *ent.Client) func(r chi.Router) {
 	return func(r chi.Router) {
+		r.Post("/auth/register", handlers.Register(client))
+
 		registerList(r, client, "users", dataaccess.QueryUsers)
 		registerList(r, client, "topics", dataaccess.QueryTopics)
 		registerList(r, client, "posts", dataaccess.QueryPosts)
