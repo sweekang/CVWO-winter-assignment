@@ -1,0 +1,137 @@
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"fmt"
+	"time"
+
+	"github.com/CVWO/sample-go-app/internal/dataaccess"
+	"github.com/CVWO/sample-go-app/internal/database/ent"
+	"github.com/CVWO/sample-go-app/internal/models"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+)
+
+const (
+	AccessTokenLifetime  = 15 * time.Minute
+	RefreshTokenLifetime = 7 * 24 * time.Hour
+
+	accessTokenIssuer   = "cvwo"
+	accessTokenAudience = "cvwo-api"
+	refreshTokenBytes   = 32
+)
+
+// Internal use only. 
+type TokenPair struct {
+	AccessToken      string    `json:"-"`
+	AccessExpiresAt  time.Time `json:"-"`
+	RefreshToken     string    `json:"-"`
+	RefreshExpiresAt time.Time `json:"-"`
+}
+
+type accessTokenClaims struct {
+	SessionID string `json:"sid"`
+	jwt.RegisteredClaims
+}
+
+type TokenIssuer struct {
+	signingKey []byte
+	// Replaced in tests to simulate database errors.
+	insertRefreshToken func(context.Context, dataaccess.NewRefreshToken) (models.RefreshTokenMetadata, error)
+}
+
+// Signing secret is standard base64 with at least 32 decoded bytes.
+func NewTokenIssuer(client *ent.Client, encodedSigningKey string) (*TokenIssuer, error) {
+	signingKey, err := base64.StdEncoding.DecodeString(encodedSigningKey)
+	if err != nil {
+		return nil, fmt.Errorf("access token secret must be valid standard base64")
+	}
+	if len(signingKey) < 32 {
+		return nil, fmt.Errorf("access token secret must contain at least 32 decoded bytes")
+	}
+
+	insert := func(ctx context.Context, record dataaccess.NewRefreshToken) (models.RefreshTokenMetadata, error) {
+		return dataaccess.InsertRefreshToken(ctx, client, record)
+	}
+	return &TokenIssuer{signingKey: signingKey, insertRefreshToken: insert}, nil
+}
+
+// Creates a session for an already authenticated user.
+func (issuer *TokenIssuer) IssueTokens(ctx context.Context, userID uuid.UUID) (TokenPair, error) {
+	if userID == uuid.Nil {
+		return TokenPair{}, fmt.Errorf("issue tokens: user ID is empty")
+	}
+
+	sessionID := uuid.New()
+	now := time.Now().UTC().Truncate(time.Second)
+	accessExpiry := now.Add(AccessTokenLifetime)
+	refreshExpiry := now.Add(RefreshTokenLifetime)
+
+	// access token
+	signedAccessToken, err := issuer.signAccessToken(userID, sessionID, now, accessExpiry)
+	if err != nil {
+		return TokenPair{}, fmt.Errorf("issue tokens: %w", err)
+	}
+
+	// refresh token
+	refreshToken, tokenHash, err := newRefreshToken()
+	if err != nil {
+		return TokenPair{}, fmt.Errorf("issue tokens: %w", err)
+	}
+
+	// insert session before returning tokens
+	_, err = issuer.insertRefreshToken(ctx, dataaccess.NewRefreshToken{
+		ID:        sessionID,
+		UserID:    userID,
+		TokenHash: tokenHash,
+		CreatedAt: now,
+		ExpiresAt: refreshExpiry,
+	})
+	if err != nil {
+		return TokenPair{}, fmt.Errorf("issue tokens: %w", err)
+	}
+
+	return TokenPair{
+		AccessToken:      signedAccessToken,
+		AccessExpiresAt:  accessExpiry,
+		RefreshToken:     refreshToken,
+		RefreshExpiresAt: refreshExpiry,
+	}, nil
+}
+
+func (issuer *TokenIssuer) signAccessToken(userID, sessionID uuid.UUID, issuedAt, expiresAt time.Time) (string, error) {
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sid": sessionID.String(),
+		"sub": userID.String(),
+		"iss": accessTokenIssuer,
+		"aud": accessTokenAudience,
+		"iat": jwt.NewNumericDate(issuedAt),
+		"exp": jwt.NewNumericDate(expiresAt),
+	})
+
+	signed, err := token.SignedString(issuer.signingKey)
+	if err != nil {
+		return "", fmt.Errorf("sign access token: %w", err)
+	}
+	return signed, nil
+}
+
+// Create new random refresh token and its hash (to be stored).
+func newRefreshToken() (string, []byte, error) {
+	secret := make([]byte, refreshTokenBytes)
+	_, err := rand.Read(secret)
+	if err != nil {
+		return "", nil, fmt.Errorf("generate refresh token: %w", err)
+	}
+
+	raw := base64.RawURLEncoding.EncodeToString(secret)
+	return raw, hashRefreshToken(raw), nil
+}
+
+func hashRefreshToken(raw string) []byte {
+	hash := sha256.Sum256([]byte(raw))
+	return hash[:]
+}

@@ -2,20 +2,48 @@ package dataaccess
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/CVWO/sample-go-app/internal/database/ent"
 	"github.com/CVWO/sample-go-app/internal/database/ent/predicate"
 	"github.com/CVWO/sample-go-app/internal/database/ent/refreshtoken"
 	"github.com/CVWO/sample-go-app/internal/models"
+	"github.com/google/uuid"
 )
+
+// Insert input.
+type NewRefreshToken struct {
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"user_id"`
+	TokenHash []byte    `json:"-"`
+	CreatedAt time.Time `json:"created_at"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+func InsertRefreshToken(ctx context.Context, client *ent.Client, record NewRefreshToken) (models.RefreshTokenMetadata, error) {
+	row, err := client.RefreshToken.Create().
+		SetID(record.ID).
+		SetUserID(record.UserID).
+		SetTokenHash(record.TokenHash).
+		SetCreatedAt(record.CreatedAt).
+		SetExpiresAt(record.ExpiresAt).
+		Save(ctx)
+
+	if err != nil {
+		return models.RefreshTokenMetadata{}, fmt.Errorf("insert refresh token: %w", err)
+	}
+
+	return toRefreshTokenMetadata(row), nil
+}
 
 func QueryRefreshTokens(ctx context.Context, client *ent.Client) ([]models.RefreshTokenMetadata, error) {
 	query := refreshTokenMetadataQuery(client)
 	return QueryAll(ctx, query.All, toRefreshTokenMetadata)
 }
 
-// FindRefreshTokenByHash includes expired and revoked records for authentication
-// code to validate. The stored hash is never selected or returned.
+// Includes expired and revoked rows
+// auth checks validity of token
 func FindRefreshTokenByHash(ctx context.Context, client *ent.Client, hash []byte) (models.RefreshTokenMetadata, error) {
 	query := refreshTokenMetadataQuery(client, refreshtoken.TokenHashEQ(hash))
 	return QueryOne(ctx, query.Only, toRefreshTokenMetadata)
