@@ -3,15 +3,17 @@ package routes
 import (
 	"context"
 
+	"github.com/CVWO/sample-go-app/internal/auth"
 	"github.com/CVWO/sample-go-app/internal/dataaccess"
 	"github.com/CVWO/sample-go-app/internal/database/ent"
 	"github.com/CVWO/sample-go-app/internal/handlers"
 	"github.com/go-chi/chi/v5"
 )
 
-func GetRoutes(client *ent.Client) func(r chi.Router) {
+func GetRoutes(client *ent.Client, issuer *auth.TokenIssuer, cookieSecure bool) func(r chi.Router) {
 	return func(r chi.Router) {
 		r.Post("/auth/register", handlers.Register(client))
+		r.Post("/auth/login", handlers.Login(client, issuer, cookieSecure))
 
 		registerList(r, client, "users", dataaccess.QueryUsers)
 		registerList(r, client, "topics", dataaccess.QueryTopics)

@@ -2,16 +2,15 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
 	"net/http"
-	"os"
 	"time"
 
+	"github.com/CVWO/sample-go-app/internal/auth"
+	"github.com/CVWO/sample-go-app/internal/config"
 	"github.com/CVWO/sample-go-app/internal/database"
 	"github.com/CVWO/sample-go-app/internal/router"
-	"github.com/joho/godotenv"
 )
 
 func main() {
@@ -22,29 +21,30 @@ func main() {
 }
 
 func run() error {
-	// load env variables
-	err := godotenv.Load()
+	// load config
+	cfg, err := config.Load()
 	if err != nil {
-		return fmt.Errorf("load .env: %w", err)
-	}
-
-	// attempt db connection
-	databaseURL := os.Getenv("DATABASE_URL")
-	if databaseURL == "" {
-		return errors.New("No database url supplied")
+		return fmt.Errorf("load config: %w", err)
 	}
 
 	// timeout after 5s
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	client, err := database.Open(ctx, databaseURL)
+	client, err := database.Open(ctx, cfg.DatabaseURL)
 	cancel()
 	if err != nil {
 		return fmt.Errorf("database startup: %w", err)
 	}
 	defer client.Close()
 
+	issuer, err := auth.NewTokenIssuer(client, cfg.AccessTokenSecret)
+	if err != nil {
+		return fmt.Errorf("token startup: %w", err)
+	}
+	r, err := router.Setup(client, issuer, cfg.FrontendOrigin, cfg.CookieSecure)
+	if err != nil {
+		return fmt.Errorf("router startup: %w", err)
+	}
 	log.Println("Database connection verified")
-	r := router.Setup(client)
 	log.Println("Listening on port 8000 at http://localhost:8000!")
 
 	return http.ListenAndServe(":8000", r)

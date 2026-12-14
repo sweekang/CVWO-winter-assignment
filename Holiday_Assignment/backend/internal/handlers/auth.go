@@ -1,15 +1,22 @@
 package handlers
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/CVWO/sample-go-app/internal/api"
 	"github.com/CVWO/sample-go-app/internal/auth"
+	"github.com/CVWO/sample-go-app/internal/dataaccess"
 	"github.com/CVWO/sample-go-app/internal/database/ent"
 	"github.com/CVWO/sample-go-app/internal/models"
+	"github.com/google/uuid"
 )
+
+const refreshCookieName = "refresh_token"
 
 // returns handler for registering a new user
 func Register(client *ent.Client) http.HandlerFunc {
@@ -35,4 +42,105 @@ func Register(client *ent.Client) http.HandlerFunc {
 		}
 		api.WriteResponse(w, http.StatusCreated, user, "Successfully registered user")
 	}
+}
+
+// returns handler for logging in an existing user
+func Login(client *ent.Client, issuer *auth.TokenIssuer, cookieSecure bool) http.HandlerFunc {
+	service := auth.NewService(client)
+	return login(service.AuthenticateUser, issuer.IssueTokens, cookieSecure)
+}
+
+func login(
+	authenticate func(context.Context, string, string) (dataaccess.ActiveUser, error),
+	issue func(context.Context, uuid.UUID) (auth.TokenPair, error),
+	cookieSecure bool,
+) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+
+		// decode request
+		var loginRequest *models.LoginRequest
+		canDecode := api.ReadJSON(w, r, &loginRequest)
+		if !canDecode || loginRequest == nil {
+			api.WriteError(w, http.StatusBadRequest, "Error parsing LoginRequest")
+			return
+		}
+
+		// authenticate user
+		activeUser, err := authenticate(r.Context(), loginRequest.Username, loginRequest.Password)
+		if err != nil {
+			if errors.Is(err, auth.ErrInvalidCredentials) {
+				api.WriteError(w, http.StatusUnauthorized, "Invalid username or password")
+			} else {
+				log.Printf("POST /auth/login: authenticate user: %v", err)
+				api.WriteError(w, http.StatusInternalServerError, "Unable to log in")
+			}
+			return
+		}
+
+		// issue token
+		token, err := issue(r.Context(), activeUser.ID)
+		if err != nil {
+			log.Printf("POST /auth/login: issue tokens: %v", err)
+			api.WriteError(w, http.StatusInternalServerError, "Unable to log in")
+			return
+		}
+
+		now := time.Now().UTC().Truncate(time.Second)
+		expiresIn := int64(token.AccessExpiresAt.Sub(now) / time.Second)
+		if expiresIn <= 0 {
+			log.Print("POST /auth/login: issued access token has expired")
+			api.WriteError(w, http.StatusInternalServerError, "Unable to log in")
+			return
+		}
+		cookie, err := newRefreshCookie(token.RefreshToken, token.RefreshExpiresAt, now, cookieSecure)
+		if err != nil {
+			log.Printf("POST /auth/login: %v", err)
+			api.WriteError(w, http.StatusInternalServerError, "Unable to log in")
+			return
+		}
+
+		// set cookie
+		http.SetCookie(w, cookie)
+
+		loginResponse := models.LoginResponse{
+			User: models.User{
+				ID:       activeUser.ID,
+				Username: activeUser.Username,
+			},
+			AccessToken: token.AccessToken,
+			TokenType:   "Bearer",
+			ExpiresIn:   expiresIn,
+		}
+
+		api.WriteResponse(w, http.StatusOK, loginResponse, "Successfully logged in")
+	}
+}
+
+func newRefreshCookie(raw string, expiresAt, now time.Time, secure bool) (*http.Cookie, error) {
+	if raw == "" {
+		return nil, fmt.Errorf("refresh cookie token is empty")
+	}
+
+	// MaxAge in seconds (0 omits attribute)
+	maxAge := int(expiresAt.Sub(now) / time.Second)
+	if maxAge <= 0 {
+		return nil, fmt.Errorf("refresh cookie lifetime must be at least one second")
+	}
+
+	cookie := &http.Cookie{
+		Name:     refreshCookieName,
+		Value:    raw,
+		Path:     "/auth",
+		Expires:  expiresAt.UTC(),
+		MaxAge:   maxAge,
+		Secure:   secure,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}
+	err := cookie.Valid()
+	if err != nil {
+		return nil, fmt.Errorf("validate refresh cookie: %w", err)
+	}
+	return cookie, nil
 }

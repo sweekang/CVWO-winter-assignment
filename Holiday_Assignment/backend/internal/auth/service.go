@@ -59,7 +59,7 @@ func (s *Service) RegisterUser(ctx context.Context, username, password string) (
 	return created, nil
 }
 
-func (s *Service) AuthenticateUser(ctx context.Context, username, password string) (dataaccess.ActiveUser, error) {
+func (s *Service) AuthenticateUser(ctx context.Context, username string, password string) (dataaccess.ActiveUser, error) {
 	lookup := func(ctx context.Context, username string) (dataaccess.UserCredentials, error) {
 		return dataaccess.FindUserForLogin(ctx, s.client, username)
 	}
