@@ -50,6 +50,11 @@ func Login(client *ent.Client, issuer *auth.TokenIssuer, cookieSecure bool) http
 	return login(service.AuthenticateUser, issuer.IssueTokens, cookieSecure)
 }
 
+// returns handler for refreshing an existing session
+func Refresh(issuer *auth.TokenIssuer, cookieSecure bool) http.HandlerFunc {
+	return refresh(issuer.RefreshTokens, cookieSecure)
+}
+
 // Current public user, supplied by authentication middleware.
 func Me(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -102,35 +107,68 @@ func login(
 			return
 		}
 
-		now := time.Now().UTC().Truncate(time.Second)
-		expiresIn := int64(token.AccessExpiresAt.Sub(now) / time.Second)
-		if expiresIn <= 0 {
-			log.Print("POST /auth/login: issued access token has expired")
-			api.WriteError(w, http.StatusInternalServerError, "Unable to log in")
-			return
-		}
-		cookie, err := newRefreshCookie(token.RefreshToken, token.RefreshExpiresAt, now, cookieSecure)
+		err = writeSessionResponse(w, activeUser, token, cookieSecure, "Successfully logged in")
 		if err != nil {
 			log.Printf("POST /auth/login: %v", err)
 			api.WriteError(w, http.StatusInternalServerError, "Unable to log in")
+		}
+	}
+}
+
+func refresh(
+	rotate func(context.Context, string) (dataaccess.ActiveUser, auth.TokenPair, error),
+	cookieSecure bool,
+) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		refreshCookie, err := r.Cookie(refreshCookieName)
+		if err != nil || refreshCookie.Value == "" {
+			api.WriteError(w, http.StatusUnauthorized, "Authentication required")
 			return
 		}
 
-		// set cookie
-		http.SetCookie(w, cookie)
-
-		loginResponse := models.LoginResponse{
-			User: models.User{
-				ID:       activeUser.ID,
-				Username: activeUser.Username,
-			},
-			AccessToken: token.AccessToken,
-			TokenType:   "Bearer",
-			ExpiresIn:   expiresIn,
+		user, tokenPair, err := rotate(r.Context(), refreshCookie.Value)
+		if err != nil {
+			if errors.Is(err, auth.ErrUnauthenticated) {
+				api.WriteError(w, http.StatusUnauthorized, "Authentication required")
+			} else {
+				log.Printf("POST /auth/refresh: %v", err)
+				api.WriteError(w, http.StatusInternalServerError, "Unable to refresh session")
+			}
+			return
 		}
 
-		api.WriteResponse(w, http.StatusOK, loginResponse, "Successfully logged in")
+		err = writeSessionResponse(w, user, tokenPair, cookieSecure, "Successfully refreshed session")
+		if err != nil {
+			log.Printf("POST /auth/refresh: %v", err)
+			api.WriteError(w, http.StatusInternalServerError, "Unable to refresh session")
+		}
 	}
+}
+
+// Sends the tokens and public user after login or refresh.
+func writeSessionResponse(w http.ResponseWriter, user dataaccess.ActiveUser, token auth.TokenPair, cookieSecure bool, message string) error {
+	now := time.Now().UTC().Truncate(time.Second)
+	expiresIn := int64(token.AccessExpiresAt.Sub(now) / time.Second)
+	if expiresIn <= 0 {
+		return fmt.Errorf("issued access token has expired")
+	}
+	cookie, err := newRefreshCookie(token.RefreshToken, token.RefreshExpiresAt, now, cookieSecure)
+	if err != nil {
+		return err
+	}
+	response := models.SessionResponse{
+		User: models.User{
+			ID:       user.ID,
+			Username: user.Username,
+		},
+		AccessToken: token.AccessToken,
+		TokenType:   "Bearer",
+		ExpiresIn:   expiresIn,
+	}
+	http.SetCookie(w, cookie)
+	api.WriteResponse(w, http.StatusOK, response, message)
+	return nil
 }
 
 func newRefreshCookie(raw string, expiresAt, now time.Time, secure bool) (*http.Cookie, error) {

@@ -42,6 +42,7 @@ type AccessIdentity struct {
 }
 
 type TokenIssuer struct {
+	client     *ent.Client
 	signingKey []byte
 	// Replaced in tests to simulate database errors.
 	insertRefreshToken func(context.Context, dataaccess.NewRefreshToken) (models.RefreshTokenMetadata, error)
@@ -60,7 +61,7 @@ func NewTokenIssuer(client *ent.Client, encodedSigningKey string) (*TokenIssuer,
 	insert := func(ctx context.Context, record dataaccess.NewRefreshToken) (models.RefreshTokenMetadata, error) {
 		return dataaccess.InsertRefreshToken(ctx, client, record)
 	}
-	return &TokenIssuer{signingKey: signingKey, insertRefreshToken: insert}, nil
+	return &TokenIssuer{client: client, signingKey: signingKey, insertRefreshToken: insert}, nil
 }
 
 // Creates a session for an already authenticated user.
@@ -103,6 +104,62 @@ func (issuer *TokenIssuer) IssueTokens(ctx context.Context, userID uuid.UUID) (T
 		AccessExpiresAt:  accessExpiry,
 		RefreshToken:     refreshToken,
 		RefreshExpiresAt: refreshExpiry,
+	}, nil
+}
+
+// Rotates the refresh token and extends the existing session.
+func (issuer *TokenIssuer) RefreshTokens(ctx context.Context, raw string) (dataaccess.ActiveUser, TokenPair, error) {
+	if raw == "" {
+		return dataaccess.ActiveUser{}, TokenPair{}, ErrUnauthenticated
+	}
+
+	hashedRefreshToken := hashRefreshToken(raw)
+	token, err := dataaccess.FindRefreshTokenByHash(ctx, issuer.client, hashedRefreshToken)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return dataaccess.ActiveUser{}, TokenPair{}, ErrUnauthenticated
+		}
+		return dataaccess.ActiveUser{}, TokenPair{}, fmt.Errorf("refresh tokens: %w", err)
+	}
+
+	now := time.Now().UTC().Truncate(time.Second)
+	if token.RevokedAt != nil || !token.ExpiresAt.After(now) {
+		return dataaccess.ActiveUser{}, TokenPair{}, ErrUnauthenticated
+	}
+
+	user, err := dataaccess.GetActiveUserByID(ctx, issuer.client, token.UserID)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return dataaccess.ActiveUser{}, TokenPair{}, ErrUnauthenticated
+		}
+		return dataaccess.ActiveUser{}, TokenPair{}, fmt.Errorf("refresh tokens: %w", err)
+	}
+
+	newAccessExpiry := now.Add(AccessTokenLifetime)
+	newRefreshExpiry := now.Add(RefreshTokenLifetime)
+
+	newAccessToken, err := issuer.signAccessToken(user.ID, token.ID, newAccessExpiry)
+	if err != nil {
+		return dataaccess.ActiveUser{}, TokenPair{}, fmt.Errorf("refresh tokens: %w", err)
+	}
+	refreshToken, newHashedRefreshToken, err := newRefreshToken()
+	if err != nil {
+		return dataaccess.ActiveUser{}, TokenPair{}, fmt.Errorf("refresh tokens: %w", err)
+	}
+
+	canRotate, err := dataaccess.RotateRefreshToken(ctx, issuer.client, token.ID, hashedRefreshToken, newHashedRefreshToken, now, newRefreshExpiry)
+	if err != nil {
+		return dataaccess.ActiveUser{}, TokenPair{}, fmt.Errorf("refresh tokens: %w", err)
+	}
+	if !canRotate {
+		return dataaccess.ActiveUser{}, TokenPair{}, ErrUnauthenticated
+	}
+
+	return user, TokenPair{
+		AccessToken:      newAccessToken,
+		AccessExpiresAt:  newAccessExpiry,
+		RefreshToken:     refreshToken,
+		RefreshExpiresAt: newRefreshExpiry,
 	}, nil
 }
 

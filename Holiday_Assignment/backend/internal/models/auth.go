@@ -12,8 +12,8 @@ type LoginRequest struct {
 	Password string `json:"password"`
 }
 
-// Refresh token is sent in a cookie.
-type LoginResponse struct {
+// Login and refresh response. Refresh token is sent in a cookie.
+type SessionResponse struct {
 	User        User   `json:"user"`
 	AccessToken string `json:"access_token"`
 	TokenType   string `json:"token_type"`

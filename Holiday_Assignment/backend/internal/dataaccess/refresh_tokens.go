@@ -55,6 +55,26 @@ func GetRefreshTokenByID(ctx context.Context, client *ent.Client, id uuid.UUID) 
 	return QueryOne(ctx, query.Only, toRefreshTokenMetadata)
 }
 
+// Returns false if the session no longer matches or is no longer active.
+func RotateRefreshToken(ctx context.Context, client *ent.Client, sessionID uuid.UUID, oldHash []byte, newHash []byte, now, newExpiresAt time.Time) (bool, error) {
+	rowsAffected, err := client.RefreshToken.Update().
+		Where(
+			refreshtoken.IDEQ(sessionID),
+			refreshtoken.TokenHashEQ(oldHash),
+			refreshtoken.RevokedAtIsNil(),
+			refreshtoken.ExpiresAtGT(now),
+		).
+		SetTokenHash(newHash).
+		SetExpiresAt(newExpiresAt).
+		Save(ctx)
+
+	if err != nil {
+		return false, fmt.Errorf("rotate refresh token: %w", err)
+	}
+
+	return rowsAffected == 1, nil
+}
+
 func refreshTokenMetadataQuery(client *ent.Client, filters ...predicate.RefreshToken) *ent.RefreshTokenSelect {
 	return client.RefreshToken.Query().Where(filters...).Select(
 		refreshtoken.FieldID,
