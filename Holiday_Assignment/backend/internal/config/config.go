@@ -12,10 +12,12 @@ import (
 )
 
 type Config struct {
-	DatabaseURL       string
-	AccessTokenSecret string
-	FrontendOrigin    string
-	CookieSecure      bool
+	DatabaseURL        string
+	AccessTokenSecret  string
+	FrontendOrigin     string
+	CookieSecure       bool
+	SuperadminUsername string
+	SuperadminPassword string
 }
 
 // load .env
@@ -35,15 +37,23 @@ func Load() (Config, error) {
 
 func fromEnvironment() (Config, error) {
 	cfg := Config{
-		DatabaseURL:       strings.TrimSpace(os.Getenv("DATABASE_URL")),
-		AccessTokenSecret: strings.TrimSpace(os.Getenv("ACCESS_TOKEN_SECRET")),
-		FrontendOrigin:    strings.TrimSpace(os.Getenv("FRONTEND_ORIGIN")),
+		DatabaseURL:        strings.TrimSpace(os.Getenv("DATABASE_URL")),
+		AccessTokenSecret:  strings.TrimSpace(os.Getenv("ACCESS_TOKEN_SECRET")),
+		FrontendOrigin:     strings.TrimSpace(os.Getenv("FRONTEND_ORIGIN")),
+		SuperadminUsername: strings.TrimSpace(os.Getenv("SUPERADMIN_USERNAME")),
+		SuperadminPassword: os.Getenv("SUPERADMIN_PASSWORD"),
 	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required")
 	}
 	if cfg.AccessTokenSecret == "" {
 		return Config{}, fmt.Errorf("ACCESS_TOKEN_SECRET is required")
+	}
+	if cfg.SuperadminUsername == "" && cfg.SuperadminPassword == "" {
+		cfg.SuperadminUsername = "superadmin"
+		cfg.SuperadminPassword = "admin123"
+	} else if cfg.SuperadminUsername == "" || cfg.SuperadminPassword == "" {
+		return Config{}, fmt.Errorf("SUPERADMIN_USERNAME and SUPERADMIN_PASSWORD must both be set or both be empty")
 	}
 	if cfg.FrontendOrigin == "" {
 		cfg.FrontendOrigin = "http://localhost:5173"

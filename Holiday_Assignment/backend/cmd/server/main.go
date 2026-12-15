@@ -40,6 +40,16 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("token startup: %w", err)
 	}
+
+	// seed before accepting requests
+	seedCtx, cancelSeed := context.WithTimeout(context.Background(), 5*time.Second)
+	service := auth.NewService(client)
+	err = service.SeedSuperadmin(seedCtx, cfg.SuperadminUsername, cfg.SuperadminPassword)
+	cancelSeed()
+	if err != nil {
+		return fmt.Errorf("seed superadmin: %w", err)
+	}
+
 	r, err := router.Setup(client, issuer, cfg.FrontendOrigin, cfg.CookieSecure)
 	if err != nil {
 		return fmt.Errorf("router startup: %w", err)

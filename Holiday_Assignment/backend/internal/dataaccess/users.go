@@ -26,11 +26,11 @@ type ActiveUser struct {
 	Role     int       `json:"role"`
 }
 
-func InsertUser(ctx context.Context, client *ent.Client, username, passwordHash string) (models.User, error) {
+func InsertUser(ctx context.Context, client *ent.Client, username, passwordHash string, role int) (models.User, error) {
 	row, err := client.User.Create().
 		SetUsername(username).
 		SetPasswordHash(passwordHash).
-		SetRole(0).
+		SetRole(role).
 		Save(ctx)
 
 	if err != nil {
@@ -64,6 +64,19 @@ func FindUserForLogin(ctx context.Context, client *ent.Client, username string) 
 		activeUserPredicate(),
 	)
 	return QueryOne(ctx, query.Only, toUserCredentials)
+}
+
+// Retrieves identity and role without loading the password hash.
+func GetActiveUserByUsername(ctx context.Context, client *ent.Client, username string) (ActiveUser, error) {
+	query := client.User.Query().Select(
+		user.FieldID,
+		user.FieldUsername,
+		user.FieldRole,
+	).Where(
+		user.UsernameEqualFold(username),
+		activeUserPredicate(),
+	)
+	return QueryOne(ctx, query.Only, toActiveUser)
 }
 
 // GetActiveUserByID retrieves identity and role without loading the password hash.

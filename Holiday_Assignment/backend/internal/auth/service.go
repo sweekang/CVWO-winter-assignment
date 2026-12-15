@@ -52,11 +52,48 @@ func (s *Service) RegisterUser(ctx context.Context, username, password string) (
 	}
 
 	// insert
-	created, err := dataaccess.InsertUser(ctx, s.client, username, hash)
+	created, err := dataaccess.InsertUser(ctx, s.client, username, hash, models.RoleUser)
 	if err != nil {
 		return models.User{}, fmt.Errorf("register user: %w", err)
 	}
 	return created, nil
+}
+
+// Creates the configured superadmin if it does not already exist.
+func (s *Service) SeedSuperadmin(ctx context.Context, username, password string) error {
+	username = strings.TrimSpace(username)
+	if !usernamePattern.MatchString(username) {
+		return &models.ValidationError{
+			Field:   "username",
+			Message: "must contain 5-30 letters, digits, or underscores",
+		}
+	}
+	err := ValidatePassword(password)
+	if err != nil {
+		return &models.ValidationError{Field: "password", Message: err.Error()}
+	}
+
+	existing, err := dataaccess.GetActiveUserByUsername(ctx, s.client, username)
+	if err == nil {
+		if existing.Role != models.RoleSuperadmin {
+			return fmt.Errorf("configured superadmin username belongs to a non-superadmin account")
+		}
+		return nil
+	}
+	if !ent.IsNotFound(err) {
+		return fmt.Errorf("look up superadmin: %w", err)
+	}
+
+	hashedPassword, err := HashPassword(password)
+	if err != nil {
+		return fmt.Errorf("seed superadmin: %w", err)
+	}
+	_, err = dataaccess.InsertUser(ctx, s.client, username, hashedPassword, models.RoleSuperadmin)
+	if err != nil {
+		return fmt.Errorf("seed superadmin: %w", err)
+	}
+
+	return nil
 }
 
 func (s *Service) AuthenticateUser(ctx context.Context, username string, password string) (dataaccess.ActiveUser, error) {
