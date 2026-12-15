@@ -16,7 +16,12 @@ import (
 	"github.com/google/uuid"
 )
 
-const refreshCookieName = "refresh_token"
+const (
+	refreshCookieName = "refresh_token"
+	refreshCookiePath = "/auth"
+)
+
+// cookies: https://privacysandbox.google.com/cookies/basics/cookie-attributes
 
 // returns handler for registering a new user
 func Register(client *ent.Client) http.HandlerFunc {
@@ -55,7 +60,37 @@ func Refresh(issuer *auth.TokenIssuer, cookieSecure bool) http.HandlerFunc {
 	return refresh(issuer.RefreshTokens, cookieSecure)
 }
 
-// Current public user, supplied by authentication middleware.
+// returns handler for logging out the current session
+func Logout(revoke func(context.Context, string) error, cookieSecure bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		refreshCookie, err := r.Cookie(refreshCookieName)
+		if err == nil && refreshCookie.Value != "" {
+			err = revoke(r.Context(), refreshCookie.Value)
+			if err != nil {
+				log.Printf("POST /auth/logout: %v", err)
+				api.WriteError(w, http.StatusInternalServerError, "Unable to log out")
+				return
+			}
+		}
+
+		deletionCookie := &http.Cookie{
+			Name:  refreshCookieName,
+			Value: "",
+			Path:  refreshCookiePath,
+			// Expired cookie and negative MaxAge request immediate deletion.
+			Expires:  time.Unix(1, 0).UTC(),
+			MaxAge:   -1,
+			Secure:   cookieSecure,
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+		}
+		http.SetCookie(w, deletionCookie)
+		api.WriteResponse(w, http.StatusOK, nil, "Successfully logged out")
+	}
+}
+
+// Current public user (accessed by authentication middleware)
 func Me(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	principal, ok := auth.PrincipalFromContext(r.Context())
@@ -185,7 +220,7 @@ func newRefreshCookie(raw string, expiresAt, now time.Time, secure bool) (*http.
 	cookie := &http.Cookie{
 		Name:     refreshCookieName,
 		Value:    raw,
-		Path:     "/auth",
+		Path:     refreshCookiePath,
 		Expires:  expiresAt.UTC(),
 		MaxAge:   maxAge,
 		Secure:   secure,

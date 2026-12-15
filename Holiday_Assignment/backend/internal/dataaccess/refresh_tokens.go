@@ -75,6 +75,23 @@ func RotateRefreshToken(ctx context.Context, client *ent.Client, sessionID uuid.
 	return rowsAffected == 1, nil
 }
 
+// does not return error if already revoked.
+func RevokeRefreshTokenByHash(ctx context.Context, client *ent.Client, hash []byte, now time.Time) error {
+	_, err := client.RefreshToken.Update().
+		Where(
+			refreshtoken.TokenHashEQ(hash),
+			refreshtoken.RevokedAtIsNil(),
+		).
+		SetRevokedAt(now).
+		Save(ctx)
+
+	if err != nil {
+		return fmt.Errorf("revoke refresh token: %w", err)
+	}
+
+	return nil
+}
+
 func refreshTokenMetadataQuery(client *ent.Client, filters ...predicate.RefreshToken) *ent.RefreshTokenSelect {
 	return client.RefreshToken.Query().Where(filters...).Select(
 		refreshtoken.FieldID,

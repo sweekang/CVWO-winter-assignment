@@ -163,6 +163,19 @@ func (issuer *TokenIssuer) RefreshTokens(ctx context.Context, raw string) (dataa
 	}, nil
 }
 
+// Revokes the session identified by the current refresh token.
+func (issuer *TokenIssuer) Logout(ctx context.Context, raw string) error {
+	if raw == "" {
+		return nil
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	err := dataaccess.RevokeRefreshTokenByHash(ctx, issuer.client, hashRefreshToken(raw), now)
+	if err != nil {
+		return fmt.Errorf("logout: %w", err)
+	}
+	return nil
+}
+
 func (issuer *TokenIssuer) signAccessToken(userID, sessionID uuid.UUID, expiresAt time.Time) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sid": sessionID.String(),

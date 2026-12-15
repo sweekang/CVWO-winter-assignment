@@ -16,6 +16,7 @@ func GetRoutes(client *ent.Client, issuer *auth.TokenIssuer, cookieSecure bool) 
 		r.Post("/auth/register", handlers.Register(client))
 		r.Post("/auth/login", handlers.Login(client, issuer, cookieSecure))
 		r.Post("/auth/refresh", handlers.Refresh(issuer, cookieSecure))
+		r.Post("/auth/logout", handlers.Logout(issuer.Logout, cookieSecure))
 		r.With(middleware.RequireAuth(client, issuer)).Get("/auth/me", handlers.Me)
 
 		registerList(r, client, "users", dataaccess.QueryUsers)
