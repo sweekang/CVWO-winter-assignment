@@ -49,6 +49,12 @@ func FindRefreshTokenByHash(ctx context.Context, client *ent.Client, hash []byte
 	return QueryOne(ctx, query.Only, toRefreshTokenMetadata)
 }
 
+// Includes expired/revoked metadata. Does not select the token hash.
+func GetRefreshTokenByID(ctx context.Context, client *ent.Client, id uuid.UUID) (models.RefreshTokenMetadata, error) {
+	query := refreshTokenMetadataQuery(client, refreshtoken.IDEQ(id))
+	return QueryOne(ctx, query.Only, toRefreshTokenMetadata)
+}
+
 func refreshTokenMetadataQuery(client *ent.Client, filters ...predicate.RefreshToken) *ent.RefreshTokenSelect {
 	return client.RefreshToken.Query().Where(filters...).Select(
 		refreshtoken.FieldID,

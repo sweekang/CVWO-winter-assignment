@@ -19,12 +19,10 @@ const (
 	AccessTokenLifetime  = 15 * time.Minute
 	RefreshTokenLifetime = 7 * 24 * time.Hour
 
-	accessTokenIssuer   = "cvwo"
-	accessTokenAudience = "cvwo-api"
-	refreshTokenBytes   = 32
+	refreshTokenBytes = 32
 )
 
-// Internal use only. 
+// Internal use only.
 type TokenPair struct {
 	AccessToken      string    `json:"-"`
 	AccessExpiresAt  time.Time `json:"-"`
@@ -35,6 +33,12 @@ type TokenPair struct {
 type accessTokenClaims struct {
 	SessionID string `json:"sid"`
 	jwt.RegisteredClaims
+}
+
+// IDs taken from a verified access token.
+type AccessIdentity struct {
+	UserID    uuid.UUID `json:"-"`
+	SessionID uuid.UUID `json:"-"`
 }
 
 type TokenIssuer struct {
@@ -71,7 +75,7 @@ func (issuer *TokenIssuer) IssueTokens(ctx context.Context, userID uuid.UUID) (T
 	refreshExpiry := now.Add(RefreshTokenLifetime)
 
 	// access token
-	signedAccessToken, err := issuer.signAccessToken(userID, sessionID, now, accessExpiry)
+	signedAccessToken, err := issuer.signAccessToken(userID, sessionID, accessExpiry)
 	if err != nil {
 		return TokenPair{}, fmt.Errorf("issue tokens: %w", err)
 	}
@@ -102,13 +106,10 @@ func (issuer *TokenIssuer) IssueTokens(ctx context.Context, userID uuid.UUID) (T
 	}, nil
 }
 
-func (issuer *TokenIssuer) signAccessToken(userID, sessionID uuid.UUID, issuedAt, expiresAt time.Time) (string, error) {
+func (issuer *TokenIssuer) signAccessToken(userID, sessionID uuid.UUID, expiresAt time.Time) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sid": sessionID.String(),
 		"sub": userID.String(),
-		"iss": accessTokenIssuer,
-		"aud": accessTokenAudience,
-		"iat": jwt.NewNumericDate(issuedAt),
 		"exp": jwt.NewNumericDate(expiresAt),
 	})
 
@@ -117,6 +118,42 @@ func (issuer *TokenIssuer) signAccessToken(userID, sessionID uuid.UUID, issuedAt
 		return "", fmt.Errorf("sign access token: %w", err)
 	}
 	return signed, nil
+}
+
+func (issuer *TokenIssuer) VerifyAccessToken(raw string) (AccessIdentity, error) {
+	return verifyAccessToken(raw, issuer.signingKey)
+}
+
+func verifyAccessToken(raw string, signingKey []byte) (AccessIdentity, error) {
+	claims := &accessTokenClaims{}
+	token, err := jwt.ParseWithClaims(raw, claims,
+		func(*jwt.Token) (any, error) {
+			return signingKey, nil
+		},
+		jwt.WithValidMethods([]string{"HS256"}),
+		jwt.WithExpirationRequired())
+
+	if err != nil {
+		return AccessIdentity{}, ErrUnauthenticated
+	}
+
+	if !token.Valid {
+		return AccessIdentity{}, ErrUnauthenticated
+	}
+
+	userID, err := uuid.Parse(claims.Subject)
+	if err != nil || userID == uuid.Nil {
+		return AccessIdentity{}, ErrUnauthenticated
+	}
+	sessionID, err := uuid.Parse(claims.SessionID)
+	if err != nil || sessionID == uuid.Nil {
+		return AccessIdentity{}, ErrUnauthenticated
+	}
+
+	return AccessIdentity{
+		UserID:    userID,
+		SessionID: sessionID,
+	}, nil
 }
 
 // Create new random refresh token and its hash (to be stored).

@@ -7,6 +7,7 @@ import (
 	"github.com/CVWO/sample-go-app/internal/dataaccess"
 	"github.com/CVWO/sample-go-app/internal/database/ent"
 	"github.com/CVWO/sample-go-app/internal/handlers"
+	"github.com/CVWO/sample-go-app/internal/middleware"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -14,6 +15,7 @@ func GetRoutes(client *ent.Client, issuer *auth.TokenIssuer, cookieSecure bool) 
 	return func(r chi.Router) {
 		r.Post("/auth/register", handlers.Register(client))
 		r.Post("/auth/login", handlers.Login(client, issuer, cookieSecure))
+		r.With(middleware.RequireAuth(client, issuer)).Get("/auth/me", handlers.Me)
 
 		registerList(r, client, "users", dataaccess.QueryUsers)
 		registerList(r, client, "topics", dataaccess.QueryTopics)

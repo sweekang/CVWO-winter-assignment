@@ -50,6 +50,19 @@ func Login(client *ent.Client, issuer *auth.TokenIssuer, cookieSecure bool) http
 	return login(service.AuthenticateUser, issuer.IssueTokens, cookieSecure)
 }
 
+// Current public user, supplied by authentication middleware.
+func Me(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		log.Print("GET /auth/me: authenticated user missing from context")
+		api.WriteError(w, http.StatusInternalServerError, "Unable to retrieve user")
+		return
+	}
+	user := models.User{ID: principal.ID, Username: principal.Username}
+	api.WriteResponse(w, http.StatusOK, user, "Successfully retrieved user")
+}
+
 func login(
 	authenticate func(context.Context, string, string) (dataaccess.ActiveUser, error),
 	issue func(context.Context, uuid.UUID) (auth.TokenPair, error),
@@ -61,7 +74,10 @@ func login(
 		// decode request
 		var loginRequest *models.LoginRequest
 		canDecode := api.ReadJSON(w, r, &loginRequest)
-		if !canDecode || loginRequest == nil {
+		if !canDecode {
+			return
+		}
+		if loginRequest == nil {
 			api.WriteError(w, http.StatusBadRequest, "Error parsing LoginRequest")
 			return
 		}
