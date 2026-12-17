@@ -18,10 +18,10 @@ func (Topic) Fields() []ent.Field {
 		field.UUID("id", uuid.UUID{}).
 			Default(uuid.New),
 		field.String("name").
-			MaxLen(50).
+			MaxRuneLen(50).
 			NotEmpty(),
 		field.String("description").
-			MaxLen(500).
+			MaxRuneLen(500).
 			Optional().
 			Nillable(),
 		field.UUID("created_by", uuid.UUID{}),
