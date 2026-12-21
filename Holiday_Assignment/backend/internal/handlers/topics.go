@@ -7,13 +7,10 @@ import (
 	"net/http"
 
 	"github.com/CVWO/sample-go-app/internal/api"
-	"github.com/CVWO/sample-go-app/internal/auth"
 	"github.com/CVWO/sample-go-app/internal/dataaccess"
 	"github.com/CVWO/sample-go-app/internal/database/ent"
 	"github.com/CVWO/sample-go-app/internal/models"
 	"github.com/CVWO/sample-go-app/internal/topics"
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 )
 
 func ListTopics(client *ent.Client) http.HandlerFunc {
@@ -33,7 +30,7 @@ func ListTopics(client *ent.Client) http.HandlerFunc {
 
 func GetTopic(client *ent.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		topicID, ok := topicIDFromRequest(w, r)
+		topicID, ok := resourceIDFromRequest(w, r, "topic")
 		if !ok {
 			return
 		}
@@ -49,7 +46,7 @@ func GetTopic(client *ent.Client) http.HandlerFunc {
 func CreateTopic(client *ent.Client) http.HandlerFunc {
 	service := topics.NewService(client)
 	return func(w http.ResponseWriter, r *http.Request) {
-		principal, ok := topicPrincipal(w, r)
+		principal, ok := principalFromRequest(w, r)
 		if !ok {
 			return
 		}
@@ -74,11 +71,11 @@ func CreateTopic(client *ent.Client) http.HandlerFunc {
 func UpdateTopic(client *ent.Client) http.HandlerFunc {
 	service := topics.NewService(client)
 	return func(w http.ResponseWriter, r *http.Request) {
-		principal, ok := topicPrincipal(w, r)
+		principal, ok := principalFromRequest(w, r)
 		if !ok {
 			return
 		}
-		topicID, ok := topicIDFromRequest(w, r)
+		topicID, ok := resourceIDFromRequest(w, r, "topic")
 		if !ok {
 			return
 		}
@@ -103,11 +100,11 @@ func UpdateTopic(client *ent.Client) http.HandlerFunc {
 func DeleteTopic(client *ent.Client) http.HandlerFunc {
 	service := topics.NewService(client)
 	return func(w http.ResponseWriter, r *http.Request) {
-		principal, ok := topicPrincipal(w, r)
+		principal, ok := principalFromRequest(w, r)
 		if !ok {
 			return
 		}
-		topicID, ok := topicIDFromRequest(w, r)
+		topicID, ok := resourceIDFromRequest(w, r, "topic")
 		if !ok {
 			return
 		}
@@ -118,25 +115,6 @@ func DeleteTopic(client *ent.Client) http.HandlerFunc {
 		}
 		api.WriteResponse(w, http.StatusOK, nil, "Successfully deleted topic")
 	}
-}
-
-func topicIDFromRequest(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	topicID, err := uuid.Parse(chi.URLParam(r, "topicID"))
-	if err != nil {
-		api.WriteError(w, http.StatusBadRequest, "Invalid topic ID")
-		return uuid.Nil, false
-	}
-	return topicID, true
-}
-
-func topicPrincipal(w http.ResponseWriter, r *http.Request) (auth.Principal, bool) {
-	principal, ok := auth.PrincipalFromContext(r.Context())
-	if !ok {
-		log.Printf("%s %s: authenticated principal missing from context", r.Method, r.URL.Path)
-		api.WriteError(w, http.StatusInternalServerError, "Unable to authenticate user")
-		return auth.Principal{}, false
-	}
-	return principal, true
 }
 
 func writeTopicError(w http.ResponseWriter, r *http.Request, err error) {

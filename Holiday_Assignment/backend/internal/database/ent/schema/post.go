@@ -20,7 +20,7 @@ func (Post) Fields() []ent.Field {
 		field.UUID("topic_id", uuid.UUID{}),
 		field.UUID("created_by", uuid.UUID{}),
 		field.String("title").
-			MaxLen(300).
+			MaxRuneLen(300).
 			NotEmpty(),
 		field.String("content").
 			NotEmpty(),

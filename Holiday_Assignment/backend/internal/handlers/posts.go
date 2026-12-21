@@ -1,49 +1,164 @@
 package handlers
 
 import (
+	"context"
+	"errors"
+	"log"
 	"net/http"
 
 	"github.com/CVWO/sample-go-app/internal/api"
+	"github.com/CVWO/sample-go-app/internal/dataaccess"
 	"github.com/CVWO/sample-go-app/internal/database/ent"
+	"github.com/CVWO/sample-go-app/internal/models"
+	"github.com/CVWO/sample-go-app/internal/posts"
 )
+
+func ListPosts(client *ent.Client) http.HandlerFunc {
+	load := func(ctx context.Context, client *ent.Client) ([]models.PostResponse, error) {
+		rows, err := dataaccess.QueryPosts(ctx, client)
+		if err != nil {
+			return nil, err
+		}
+		return toPostResponses(rows), nil
+	}
+	return List(client, "posts", load)
+}
 
 func ListTopicPosts(client *ent.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// TODO: List visible posts in an active topic; missing/deleted topics return 404.
-		api.WriteError(w, http.StatusNotImplemented, "Topic post listing is not implemented")
+		topicID, ok := resourceIDFromRequest(w, r, "topic")
+		if !ok {
+			return
+		}
+		rows, err := dataaccess.QueryPostsByTopic(r.Context(), client, topicID)
+		if err != nil {
+			writePostError(w, r, err)
+			return
+		}
+		api.WriteResponse(w, http.StatusOK, toPostResponses(rows), "Successfully listed posts")
 	}
 }
 
 func GetPost(client *ent.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// TODO: Parse the post ID and reuse GetPostByID, including ancestor visibility.
-		api.WriteError(w, http.StatusNotImplemented, "Post retrieval is not implemented")
+		postID, ok := resourceIDFromRequest(w, r, "post")
+		if !ok {
+			return
+		}
+		row, err := dataaccess.GetPostByID(r.Context(), client, postID)
+		if err != nil {
+			writePostError(w, r, err)
+			return
+		}
+		api.WriteResponse(w, http.StatusOK, toPostResponse(row), "Successfully retrieved post")
 	}
 }
 
 func CreatePost(client *ent.Client) http.HandlerFunc {
+	service := posts.NewService(client)
 	return func(w http.ResponseWriter, r *http.Request) {
-		// TODO: Handle POST with CreatePostRequest; validate the fields and active topic.
-		// Derive the author from the principal and return PostResponse on success.
-		// Requires RequireAuth.
-		api.WriteError(w, http.StatusNotImplemented, "Post creation is not implemented")
+		principal, ok := principalFromRequest(w, r)
+		if !ok {
+			return
+		}
+		var request *models.CreatePostRequest
+		canDecode := api.ReadJSON(w, r, &request)
+		if !canDecode {
+			return
+		}
+		if request == nil {
+			api.WriteError(w, http.StatusBadRequest, "Body must contain a post object")
+			return
+		}
+		created, err := service.CreatePost(r.Context(), principal, *request)
+		if err != nil {
+			writePostError(w, r, err)
+			return
+		}
+		api.WriteResponse(w, http.StatusCreated, toPostResponse(created), "Successfully created post")
 	}
 }
 
 func UpdatePost(client *ent.Client) http.HandlerFunc {
+	service := posts.NewService(client)
 	return func(w http.ResponseWriter, r *http.Request) {
-		// TODO: Handle PUT with UpdatePostRequest; validate fields, ownership and visibility.
-		// Check topic_id against the post before applying changes.
-		// Requires RequireAuth. Set updated_at when saving the changes.
-		api.WriteError(w, http.StatusNotImplemented, "Post update is not implemented")
+		principal, ok := principalFromRequest(w, r)
+		if !ok {
+			return
+		}
+		postID, ok := resourceIDFromRequest(w, r, "post")
+		if !ok {
+			return
+		}
+		var request *models.UpdatePostRequest
+		canDecode := api.ReadJSON(w, r, &request)
+		if !canDecode {
+			return
+		}
+		if request == nil {
+			api.WriteError(w, http.StatusBadRequest, "Body must contain a post object")
+			return
+		}
+		updated, err := service.UpdatePost(r.Context(), principal, postID, *request)
+		if err != nil {
+			writePostError(w, r, err)
+			return
+		}
+		api.WriteResponse(w, http.StatusOK, toPostResponse(updated), "Successfully updated post")
 	}
 }
 
 func DeletePost(client *ent.Client) http.HandlerFunc {
+	service := posts.NewService(client)
 	return func(w http.ResponseWriter, r *http.Request) {
-		// TODO: Handle PUT; require visibility and the owner or superadmin.
-		// Record deleted_at and deleted_by together.
-		// Requires RequireAuth. Comments must become unreachable after deletion.
-		api.WriteError(w, http.StatusNotImplemented, "Post deletion is not implemented")
+		principal, ok := principalFromRequest(w, r)
+		if !ok {
+			return
+		}
+		postID, ok := resourceIDFromRequest(w, r, "post")
+		if !ok {
+			return
+		}
+		err := service.DeletePost(r.Context(), principal, postID)
+		if err != nil {
+			writePostError(w, r, err)
+			return
+		}
+		api.WriteResponse(w, http.StatusOK, nil, "Successfully deleted post")
 	}
+}
+
+func writePostError(w http.ResponseWriter, r *http.Request, err error) {
+	var validationErr *models.ValidationError
+	switch {
+	case errors.As(err, &validationErr):
+		api.WriteError(w, http.StatusBadRequest, validationErr.Error())
+	case ent.IsNotFound(err):
+		api.WriteError(w, http.StatusNotFound, "Post or topic not found")
+	case errors.Is(err, posts.ErrForbidden):
+		api.WriteError(w, http.StatusForbidden, "You are not allowed to modify this post")
+	default:
+		log.Printf("%s %s: %v", r.Method, r.URL.Path, err)
+		api.WriteError(w, http.StatusInternalServerError, "Unable to process post request")
+	}
+}
+
+func toPostResponse(row models.Post) models.PostResponse {
+	return models.PostResponse{
+		ID:        row.ID,
+		TopicID:   row.TopicID,
+		Title:     row.Title,
+		Content:   row.Content,
+		CreatedBy: row.CreatedBy,
+		CreatedAt: row.CreatedAt,
+		UpdatedAt: row.UpdatedAt,
+	}
+}
+
+func toPostResponses(rows []models.Post) []models.PostResponse {
+	result := make([]models.PostResponse, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, toPostResponse(row))
+	}
+	return result
 }
