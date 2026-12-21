@@ -49,9 +49,8 @@ func (s *Service) UpdateTopic(ctx context.Context, actor auth.Principal, topicID
 	if err != nil {
 		return models.Topic{}, fmt.Errorf("find topic to update: %w", err)
 	}
-	err = checkEditPermission(actor, current)
-	if err != nil {
-		return models.Topic{}, err
+	if !actor.CanEdit(current.CreatedBy) {
+		return models.Topic{}, ErrForbidden
 	}
 	updated, err := dataaccess.UpdateTopic(ctx, s.client, topicID, name, request.Description)
 	if err != nil {
@@ -65,27 +64,12 @@ func (s *Service) DeleteTopic(ctx context.Context, actor auth.Principal, topicID
 	if err != nil {
 		return fmt.Errorf("find topic to delete: %w", err)
 	}
-	err = checkDeletePermission(actor, current)
-	if err != nil {
-		return err
+	if !actor.CanDelete(current.CreatedBy) {
+		return ErrForbidden
 	}
 	err = dataaccess.SoftDeleteTopic(ctx, s.client, topicID, actor.ID)
 	if err != nil {
 		return fmt.Errorf("delete topic: %w", err)
-	}
-	return nil
-}
-
-func checkEditPermission(actor auth.Principal, current models.Topic) error {
-	if actor.ID != current.CreatedBy {
-		return ErrForbidden
-	}
-	return nil
-}
-
-func checkDeletePermission(actor auth.Principal, current models.Topic) error {
-	if actor.ID != current.CreatedBy && actor.Role != models.RoleSuperadmin {
-		return ErrForbidden
 	}
 	return nil
 }

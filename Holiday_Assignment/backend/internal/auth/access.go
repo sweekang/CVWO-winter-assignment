@@ -19,6 +19,16 @@ type Principal struct {
 	SessionID             uuid.UUID `json:"-"`
 }
 
+// CanEdit applies the owner-only rule to an authenticated principal.
+func (p Principal) CanEdit(ownerID uuid.UUID) bool {
+	return p.ID == ownerID
+}
+
+// CanDelete also allows superadmins to delete another user's resource.
+func (p Principal) CanDelete(ownerID uuid.UUID) bool {
+	return p.CanEdit(ownerID) || p.Role == models.RoleSuperadmin
+}
+
 type principalContextKey struct{}
 
 func WithPrincipal(ctx context.Context, principal Principal) context.Context {

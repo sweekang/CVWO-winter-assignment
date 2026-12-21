@@ -24,10 +24,12 @@ type CreateCommentRequest struct {
 	Content         string     `json:"content"`
 }
 
+// PUT changes content only; the post and parent cannot be changed.
 type UpdateCommentRequest struct {
 	Content string `json:"content"`
 }
 
+// Deleted placeholders redact the author, content, and edit timestamp.
 type CommentResponse struct {
 	ID              uuid.UUID         `json:"id"`
 	PostID          uuid.UUID         `json:"post_id"`

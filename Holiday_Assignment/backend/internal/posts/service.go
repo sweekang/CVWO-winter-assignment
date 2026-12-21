@@ -40,9 +40,8 @@ func (s *Service) UpdatePost(ctx context.Context, actor auth.Principal, postID u
 	if err != nil {
 		return models.Post{}, fmt.Errorf("find post to update: %w", err)
 	}
-	err = checkEditPermission(actor, current)
-	if err != nil {
-		return models.Post{}, err
+	if !actor.CanEdit(current.CreatedBy) {
+		return models.Post{}, ErrForbidden
 	}
 	err = validateOriginalTopic(current.TopicID, request.TopicID)
 	if err != nil {
@@ -56,25 +55,10 @@ func (s *Service) DeletePost(ctx context.Context, actor auth.Principal, postID u
 	if err != nil {
 		return fmt.Errorf("find post to delete: %w", err)
 	}
-	err = checkDeletePermission(actor, current)
-	if err != nil {
-		return err
+	if !actor.CanDelete(current.CreatedBy) {
+		return ErrForbidden
 	}
 	return dataaccess.SoftDeletePost(ctx, s.client, postID, current.TopicID, actor.ID)
-}
-
-func checkEditPermission(actor auth.Principal, current models.Post) error {
-	if actor.ID != current.CreatedBy {
-		return ErrForbidden
-	}
-	return nil
-}
-
-func checkDeletePermission(actor auth.Principal, current models.Post) error {
-	if actor.ID != current.CreatedBy && actor.Role != models.RoleSuperadmin {
-		return ErrForbidden
-	}
-	return nil
 }
 
 func validateOriginalTopic(currentID, requestedID uuid.UUID) error {
@@ -92,10 +76,9 @@ func validatePostFields(topicID uuid.UUID, title, content string) (string, error
 	if title == "" || utf8.RuneCountInString(title) > 300 || strings.ContainsRune(title, 0) {
 		return "", &models.ValidationError{Field: "title", Message: "must contain 1-300 characters and no null characters"}
 	}
-	// Preserve formatting, but count the length exactly as PostgreSQL btrim does.
-	length := utf8.RuneCountInString(strings.Trim(content, " "))
-	if strings.TrimSpace(content) == "" || length > 10000 || strings.ContainsRune(content, 0) {
-		return "", &models.ValidationError{Field: "content", Message: "must contain 1-10000 characters and no null characters"}
+	err := models.ValidateContent(content, 10000)
+	if err != nil {
+		return "", err
 	}
 	return title, nil
 }
