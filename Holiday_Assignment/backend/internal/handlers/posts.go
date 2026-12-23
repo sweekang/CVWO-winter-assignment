@@ -11,6 +11,7 @@ import (
 	"github.com/CVWO/sample-go-app/internal/database/ent"
 	"github.com/CVWO/sample-go-app/internal/models"
 	"github.com/CVWO/sample-go-app/internal/posts"
+	"github.com/google/uuid"
 )
 
 func ListPosts(client *ent.Client) http.HandlerFunc {
@@ -19,7 +20,7 @@ func ListPosts(client *ent.Client) http.HandlerFunc {
 		if err != nil {
 			return nil, err
 		}
-		return toPostResponses(rows), nil
+		return loadPostResponses(ctx, client, rows...)
 	}
 	return List(client, "posts", load)
 }
@@ -35,7 +36,12 @@ func ListTopicPosts(client *ent.Client) http.HandlerFunc {
 			writePostError(w, r, err)
 			return
 		}
-		api.WriteResponse(w, http.StatusOK, toPostResponses(rows), "Successfully listed posts")
+		response, err := loadPostResponses(r.Context(), client, rows...)
+		if err != nil {
+			writePostError(w, r, err)
+			return
+		}
+		api.WriteResponse(w, http.StatusOK, response, "Successfully listed posts")
 	}
 }
 
@@ -50,7 +56,12 @@ func GetPost(client *ent.Client) http.HandlerFunc {
 			writePostError(w, r, err)
 			return
 		}
-		api.WriteResponse(w, http.StatusOK, toPostResponse(row), "Successfully retrieved post")
+		response, err := loadPostResponses(r.Context(), client, row)
+		if err != nil {
+			writePostError(w, r, err)
+			return
+		}
+		api.WriteResponse(w, http.StatusOK, response[0], "Successfully retrieved post")
 	}
 }
 
@@ -104,7 +115,12 @@ func UpdatePost(client *ent.Client) http.HandlerFunc {
 			writePostError(w, r, err)
 			return
 		}
-		api.WriteResponse(w, http.StatusOK, toPostResponse(updated), "Successfully updated post")
+		response, err := loadPostResponses(r.Context(), client, updated)
+		if err != nil {
+			writePostError(w, r, err)
+			return
+		}
+		api.WriteResponse(w, http.StatusOK, response[0], "Successfully updated post")
 	}
 }
 
@@ -155,10 +171,20 @@ func toPostResponse(row models.Post) models.PostResponse {
 	}
 }
 
-func toPostResponses(rows []models.Post) []models.PostResponse {
+func loadPostResponses(ctx context.Context, client *ent.Client, rows ...models.Post) ([]models.PostResponse, error) {
+	postIDs := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		postIDs = append(postIDs, row.ID)
+	}
+	scores, err := dataaccess.QueryPostScores(ctx, client, postIDs...)
+	if err != nil {
+		return nil, err
+	}
 	result := make([]models.PostResponse, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, toPostResponse(row))
+		response := toPostResponse(row)
+		response.Score = scores[row.ID]
+		result = append(result, response)
 	}
-	return result
+	return result, nil
 }

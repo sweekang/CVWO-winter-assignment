@@ -61,6 +61,32 @@ func (s *Service) DeletePost(ctx context.Context, actor auth.Principal, postID u
 	return dataaccess.SoftDeletePost(ctx, s.client, postID, current.TopicID, actor.ID)
 }
 
+func (s *Service) SetVote(ctx context.Context, actor auth.Principal, postID uuid.UUID, request models.SetPostVoteRequest) error {
+	if request.Vote == nil || *request.Vote < -1 || *request.Vote > 1 {
+		return &models.ValidationError{Field: "vote", Message: "must be -1, 0, or 1"}
+	}
+	_, err := dataaccess.GetPostByID(ctx, s.client, postID)
+	if err != nil {
+		return fmt.Errorf("find post to vote on: %w", err)
+	}
+	return dataaccess.UpsertPostVote(ctx, s.client, postID, actor.ID, *request.Vote)
+}
+
+func (s *Service) GetVote(ctx context.Context, actor auth.Principal, postID uuid.UUID) (int16, error) {
+	_, err := dataaccess.GetPostByID(ctx, s.client, postID)
+	if err != nil {
+		return 0, fmt.Errorf("find post for vote: %w", err)
+	}
+	interaction, err := dataaccess.GetPostInteraction(ctx, s.client, postID, actor.ID)
+	if ent.IsNotFound(err) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("find own vote: %w", err)
+	}
+	return interaction.Vote, nil
+}
+
 func validateOriginalTopic(currentID, requestedID uuid.UUID) error {
 	if currentID != requestedID {
 		return &models.ValidationError{Field: "topic_id", Message: "must match the post's original topic"}
