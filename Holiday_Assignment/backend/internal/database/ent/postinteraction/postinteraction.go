@@ -3,8 +3,6 @@
 package postinteraction
 
 import (
-	"time"
-
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 )
@@ -18,8 +16,6 @@ const (
 	FieldUserID = "user_id"
 	// FieldVote holds the string denoting the vote field in the database.
 	FieldVote = "vote"
-	// FieldLastInteracted holds the string denoting the last_interacted field in the database.
-	FieldLastInteracted = "last_interacted"
 	// EdgePost holds the string denoting the post edge name in mutations.
 	EdgePost = "post"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -51,7 +47,6 @@ var Columns = []string{
 	FieldPostID,
 	FieldUserID,
 	FieldVote,
-	FieldLastInteracted,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -67,8 +62,6 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultVote holds the default value on creation for the "vote" field.
 	DefaultVote int16
-	// DefaultLastInteracted holds the default value on creation for the "last_interacted" field.
-	DefaultLastInteracted func() time.Time
 )
 
 // OrderOption defines the ordering options for the PostInteraction queries.
@@ -87,11 +80,6 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByVote orders the results by the vote field.
 func ByVote(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVote, opts...).ToFunc()
-}
-
-// ByLastInteracted orders the results by the last_interacted field.
-func ByLastInteracted(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLastInteracted, opts...).ToFunc()
 }
 
 // ByPostField orders the results by post field.

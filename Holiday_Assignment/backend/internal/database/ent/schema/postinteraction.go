@@ -1,8 +1,6 @@
 package schema
 
 import (
-	"time"
-
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
@@ -29,8 +27,6 @@ func (PostInteraction) Fields() []ent.Field {
 		field.UUID("user_id", uuid.UUID{}),
 		field.Int16("vote").
 			Default(0),
-		field.Time("last_interacted").
-			Default(time.Now),
 	}
 }
 

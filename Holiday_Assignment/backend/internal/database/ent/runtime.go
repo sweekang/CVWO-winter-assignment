@@ -71,10 +71,6 @@ func init() {
 	postinteractionDescVote := postinteractionFields[2].Descriptor()
 	// postinteraction.DefaultVote holds the default value on creation for the vote field.
 	postinteraction.DefaultVote = postinteractionDescVote.Default.(int16)
-	// postinteractionDescLastInteracted is the schema descriptor for last_interacted field.
-	postinteractionDescLastInteracted := postinteractionFields[3].Descriptor()
-	// postinteraction.DefaultLastInteracted holds the default value on creation for the last_interacted field.
-	postinteraction.DefaultLastInteracted = postinteractionDescLastInteracted.Default.(func() time.Time)
 	refreshtokenFields := schema.RefreshToken{}.Fields()
 	_ = refreshtokenFields
 	// refreshtokenDescCreatedAt is the schema descriptor for created_at field.

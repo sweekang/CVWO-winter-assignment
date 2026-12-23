@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -77,20 +76,6 @@ func (_u *PostInteractionUpdate) SetNillableVote(v *int16) *PostInteractionUpdat
 // AddVote adds value to the "vote" field.
 func (_u *PostInteractionUpdate) AddVote(v int16) *PostInteractionUpdate {
 	_u.mutation.AddVote(v)
-	return _u
-}
-
-// SetLastInteracted sets the "last_interacted" field.
-func (_u *PostInteractionUpdate) SetLastInteracted(v time.Time) *PostInteractionUpdate {
-	_u.mutation.SetLastInteracted(v)
-	return _u
-}
-
-// SetNillableLastInteracted sets the "last_interacted" field if the given value is not nil.
-func (_u *PostInteractionUpdate) SetNillableLastInteracted(v *time.Time) *PostInteractionUpdate {
-	if v != nil {
-		_u.SetLastInteracted(*v)
-	}
 	return _u
 }
 
@@ -176,9 +161,6 @@ func (_u *PostInteractionUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if value, ok := _u.mutation.AddedVote(); ok {
 		_spec.AddField(postinteraction.FieldVote, field.TypeInt16, value)
-	}
-	if value, ok := _u.mutation.LastInteracted(); ok {
-		_spec.SetField(postinteraction.FieldLastInteracted, field.TypeTime, value)
 	}
 	if _u.mutation.PostCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -307,20 +289,6 @@ func (_u *PostInteractionUpdateOne) AddVote(v int16) *PostInteractionUpdateOne {
 	return _u
 }
 
-// SetLastInteracted sets the "last_interacted" field.
-func (_u *PostInteractionUpdateOne) SetLastInteracted(v time.Time) *PostInteractionUpdateOne {
-	_u.mutation.SetLastInteracted(v)
-	return _u
-}
-
-// SetNillableLastInteracted sets the "last_interacted" field if the given value is not nil.
-func (_u *PostInteractionUpdateOne) SetNillableLastInteracted(v *time.Time) *PostInteractionUpdateOne {
-	if v != nil {
-		_u.SetLastInteracted(*v)
-	}
-	return _u
-}
-
 // SetPost sets the "post" edge to the Post entity.
 func (_u *PostInteractionUpdateOne) SetPost(v *Post) *PostInteractionUpdateOne {
 	return _u.SetPostID(v.ID)
@@ -435,9 +403,6 @@ func (_u *PostInteractionUpdateOne) sqlSave(ctx context.Context) (_node *PostInt
 	}
 	if value, ok := _u.mutation.AddedVote(); ok {
 		_spec.AddField(postinteraction.FieldVote, field.TypeInt16, value)
-	}
-	if value, ok := _u.mutation.LastInteracted(); ok {
-		_spec.SetField(postinteraction.FieldLastInteracted, field.TypeTime, value)
 	}
 	if _u.mutation.PostCleared() {
 		edge := &sqlgraph.EdgeSpec{

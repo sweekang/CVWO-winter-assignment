@@ -2256,19 +2256,18 @@ func (m *PostMutation) ResetEdge(name string) error {
 // PostInteractionMutation represents an operation that mutates the PostInteraction nodes in the graph.
 type PostInteractionMutation struct {
 	config
-	op              Op
-	typ             string
-	vote            *int16
-	addvote         *int16
-	last_interacted *time.Time
-	clearedFields   map[string]struct{}
-	post            *uuid.UUID
-	clearedpost     bool
-	user            *uuid.UUID
-	cleareduser     bool
-	done            bool
-	oldValue        func(context.Context) (*PostInteraction, error)
-	predicates      []predicate.PostInteraction
+	op            Op
+	typ           string
+	vote          *int16
+	addvote       *int16
+	clearedFields map[string]struct{}
+	post          *uuid.UUID
+	clearedpost   bool
+	user          *uuid.UUID
+	cleareduser   bool
+	done          bool
+	oldValue      func(context.Context) (*PostInteraction, error)
+	predicates    []predicate.PostInteraction
 }
 
 var _ ent.Mutation = (*PostInteractionMutation)(nil)
@@ -2386,25 +2385,6 @@ func (m *PostInteractionMutation) ResetVote() {
 	m.addvote = nil
 }
 
-// SetLastInteracted sets the "last_interacted" field.
-func (m *PostInteractionMutation) SetLastInteracted(t time.Time) {
-	m.last_interacted = &t
-}
-
-// LastInteracted returns the value of the "last_interacted" field in the mutation.
-func (m *PostInteractionMutation) LastInteracted() (r time.Time, exists bool) {
-	v := m.last_interacted
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetLastInteracted resets all changes to the "last_interacted" field.
-func (m *PostInteractionMutation) ResetLastInteracted() {
-	m.last_interacted = nil
-}
-
 // ClearPost clears the "post" edge to the Post entity.
 func (m *PostInteractionMutation) ClearPost() {
 	m.clearedpost = true
@@ -2493,7 +2473,7 @@ func (m *PostInteractionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PostInteractionMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 3)
 	if m.post != nil {
 		fields = append(fields, postinteraction.FieldPostID)
 	}
@@ -2502,9 +2482,6 @@ func (m *PostInteractionMutation) Fields() []string {
 	}
 	if m.vote != nil {
 		fields = append(fields, postinteraction.FieldVote)
-	}
-	if m.last_interacted != nil {
-		fields = append(fields, postinteraction.FieldLastInteracted)
 	}
 	return fields
 }
@@ -2520,8 +2497,6 @@ func (m *PostInteractionMutation) Field(name string) (ent.Value, bool) {
 		return m.UserID()
 	case postinteraction.FieldVote:
 		return m.Vote()
-	case postinteraction.FieldLastInteracted:
-		return m.LastInteracted()
 	}
 	return nil, false
 }
@@ -2558,13 +2533,6 @@ func (m *PostInteractionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVote(v)
-		return nil
-	case postinteraction.FieldLastInteracted:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLastInteracted(v)
 		return nil
 	}
 	return fmt.Errorf("unknown PostInteraction field %s", name)
@@ -2638,9 +2606,6 @@ func (m *PostInteractionMutation) ResetField(name string) error {
 		return nil
 	case postinteraction.FieldVote:
 		m.ResetVote()
-		return nil
-	case postinteraction.FieldLastInteracted:
-		m.ResetLastInteracted()
 		return nil
 	}
 	return fmt.Errorf("unknown PostInteraction field %s", name)

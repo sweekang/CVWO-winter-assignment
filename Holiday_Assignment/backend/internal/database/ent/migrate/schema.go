@@ -94,7 +94,6 @@ var (
 	// PostInteractionsColumns holds the columns for the "post_interactions" table.
 	PostInteractionsColumns = []*schema.Column{
 		{Name: "vote", Type: field.TypeInt16, Default: 0},
-		{Name: "last_interacted", Type: field.TypeTime},
 		{Name: "post_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
 	}
@@ -102,17 +101,17 @@ var (
 	PostInteractionsTable = &schema.Table{
 		Name:       "post_interactions",
 		Columns:    PostInteractionsColumns,
-		PrimaryKey: []*schema.Column{PostInteractionsColumns[2], PostInteractionsColumns[3]},
+		PrimaryKey: []*schema.Column{PostInteractionsColumns[1], PostInteractionsColumns[2]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "post_interactions_posts_post",
-				Columns:    []*schema.Column{PostInteractionsColumns[2]},
+				Columns:    []*schema.Column{PostInteractionsColumns[1]},
 				RefColumns: []*schema.Column{PostsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "post_interactions_users_user",
-				Columns:    []*schema.Column{PostInteractionsColumns[3]},
+				Columns:    []*schema.Column{PostInteractionsColumns[2]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},

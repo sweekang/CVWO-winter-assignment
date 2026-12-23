@@ -39,7 +39,6 @@ func GetRoutes(client *ent.Client, issuer *auth.TokenIssuer, cookieSecure bool) 
 		r.With(middleware.RequireAuth(client, issuer)).Put("/comments/{commentID}", handlers.UpdateComment(client))
 		r.With(middleware.RequireAuth(client, issuer)).Put("/comments/{commentID}/delete", handlers.DeleteComment(client))
 		registerList(r, client, "refresh-tokens", dataaccess.QueryRefreshTokens)
-		registerList(r, client, "post-interactions", dataaccess.QueryPostInteractions)
 	}
 }
 

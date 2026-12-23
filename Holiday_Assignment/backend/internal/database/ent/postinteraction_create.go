@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -47,20 +46,6 @@ func (_c *PostInteractionCreate) SetVote(v int16) *PostInteractionCreate {
 func (_c *PostInteractionCreate) SetNillableVote(v *int16) *PostInteractionCreate {
 	if v != nil {
 		_c.SetVote(*v)
-	}
-	return _c
-}
-
-// SetLastInteracted sets the "last_interacted" field.
-func (_c *PostInteractionCreate) SetLastInteracted(v time.Time) *PostInteractionCreate {
-	_c.mutation.SetLastInteracted(v)
-	return _c
-}
-
-// SetNillableLastInteracted sets the "last_interacted" field if the given value is not nil.
-func (_c *PostInteractionCreate) SetNillableLastInteracted(v *time.Time) *PostInteractionCreate {
-	if v != nil {
-		_c.SetLastInteracted(*v)
 	}
 	return _c
 }
@@ -114,10 +99,6 @@ func (_c *PostInteractionCreate) defaults() {
 		v := postinteraction.DefaultVote
 		_c.mutation.SetVote(v)
 	}
-	if _, ok := _c.mutation.LastInteracted(); !ok {
-		v := postinteraction.DefaultLastInteracted()
-		_c.mutation.SetLastInteracted(v)
-	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -130,9 +111,6 @@ func (_c *PostInteractionCreate) check() error {
 	}
 	if _, ok := _c.mutation.Vote(); !ok {
 		return &ValidationError{Name: "vote", err: errors.New(`ent: missing required field "PostInteraction.vote"`)}
-	}
-	if _, ok := _c.mutation.LastInteracted(); !ok {
-		return &ValidationError{Name: "last_interacted", err: errors.New(`ent: missing required field "PostInteraction.last_interacted"`)}
 	}
 	if len(_c.mutation.PostIDs()) == 0 {
 		return &ValidationError{Name: "post", err: errors.New(`ent: missing required edge "PostInteraction.post"`)}
@@ -166,10 +144,6 @@ func (_c *PostInteractionCreate) createSpec() (*PostInteraction, *sqlgraph.Creat
 	if value, ok := _c.mutation.Vote(); ok {
 		_spec.SetField(postinteraction.FieldVote, field.TypeInt16, value)
 		_node.Vote = value
-	}
-	if value, ok := _c.mutation.LastInteracted(); ok {
-		_spec.SetField(postinteraction.FieldLastInteracted, field.TypeTime, value)
-		_node.LastInteracted = value
 	}
 	if nodes := _c.mutation.PostIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -299,18 +273,6 @@ func (u *PostInteractionUpsert) AddVote(v int16) *PostInteractionUpsert {
 	return u
 }
 
-// SetLastInteracted sets the "last_interacted" field.
-func (u *PostInteractionUpsert) SetLastInteracted(v time.Time) *PostInteractionUpsert {
-	u.Set(postinteraction.FieldLastInteracted, v)
-	return u
-}
-
-// UpdateLastInteracted sets the "last_interacted" field to the value that was provided on create.
-func (u *PostInteractionUpsert) UpdateLastInteracted() *PostInteractionUpsert {
-	u.SetExcluded(postinteraction.FieldLastInteracted)
-	return u
-}
-
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
 //
@@ -397,20 +359,6 @@ func (u *PostInteractionUpsertOne) AddVote(v int16) *PostInteractionUpsertOne {
 func (u *PostInteractionUpsertOne) UpdateVote() *PostInteractionUpsertOne {
 	return u.Update(func(s *PostInteractionUpsert) {
 		s.UpdateVote()
-	})
-}
-
-// SetLastInteracted sets the "last_interacted" field.
-func (u *PostInteractionUpsertOne) SetLastInteracted(v time.Time) *PostInteractionUpsertOne {
-	return u.Update(func(s *PostInteractionUpsert) {
-		s.SetLastInteracted(v)
-	})
-}
-
-// UpdateLastInteracted sets the "last_interacted" field to the value that was provided on create.
-func (u *PostInteractionUpsertOne) UpdateLastInteracted() *PostInteractionUpsertOne {
-	return u.Update(func(s *PostInteractionUpsert) {
-		s.UpdateLastInteracted()
 	})
 }
 
@@ -641,20 +589,6 @@ func (u *PostInteractionUpsertBulk) AddVote(v int16) *PostInteractionUpsertBulk 
 func (u *PostInteractionUpsertBulk) UpdateVote() *PostInteractionUpsertBulk {
 	return u.Update(func(s *PostInteractionUpsert) {
 		s.UpdateVote()
-	})
-}
-
-// SetLastInteracted sets the "last_interacted" field.
-func (u *PostInteractionUpsertBulk) SetLastInteracted(v time.Time) *PostInteractionUpsertBulk {
-	return u.Update(func(s *PostInteractionUpsert) {
-		s.SetLastInteracted(v)
-	})
-}
-
-// UpdateLastInteracted sets the "last_interacted" field to the value that was provided on create.
-func (u *PostInteractionUpsertBulk) UpdateLastInteracted() *PostInteractionUpsertBulk {
-	return u.Update(func(s *PostInteractionUpsert) {
-		s.UpdateLastInteracted()
 	})
 }
 

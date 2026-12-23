@@ -3,8 +3,6 @@
 package postinteraction
 
 import (
-	"time"
-
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/CVWO/sample-go-app/internal/database/ent/predicate"
@@ -24,11 +22,6 @@ func UserID(v uuid.UUID) predicate.PostInteraction {
 // Vote applies equality check predicate on the "vote" field. It's identical to VoteEQ.
 func Vote(v int16) predicate.PostInteraction {
 	return predicate.PostInteraction(sql.FieldEQ(FieldVote, v))
-}
-
-// LastInteracted applies equality check predicate on the "last_interacted" field. It's identical to LastInteractedEQ.
-func LastInteracted(v time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldEQ(FieldLastInteracted, v))
 }
 
 // PostIDEQ applies the EQ predicate on the "post_id" field.
@@ -109,46 +102,6 @@ func VoteLT(v int16) predicate.PostInteraction {
 // VoteLTE applies the LTE predicate on the "vote" field.
 func VoteLTE(v int16) predicate.PostInteraction {
 	return predicate.PostInteraction(sql.FieldLTE(FieldVote, v))
-}
-
-// LastInteractedEQ applies the EQ predicate on the "last_interacted" field.
-func LastInteractedEQ(v time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldEQ(FieldLastInteracted, v))
-}
-
-// LastInteractedNEQ applies the NEQ predicate on the "last_interacted" field.
-func LastInteractedNEQ(v time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldNEQ(FieldLastInteracted, v))
-}
-
-// LastInteractedIn applies the In predicate on the "last_interacted" field.
-func LastInteractedIn(vs ...time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldIn(FieldLastInteracted, vs...))
-}
-
-// LastInteractedNotIn applies the NotIn predicate on the "last_interacted" field.
-func LastInteractedNotIn(vs ...time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldNotIn(FieldLastInteracted, vs...))
-}
-
-// LastInteractedGT applies the GT predicate on the "last_interacted" field.
-func LastInteractedGT(v time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldGT(FieldLastInteracted, v))
-}
-
-// LastInteractedGTE applies the GTE predicate on the "last_interacted" field.
-func LastInteractedGTE(v time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldGTE(FieldLastInteracted, v))
-}
-
-// LastInteractedLT applies the LT predicate on the "last_interacted" field.
-func LastInteractedLT(v time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldLT(FieldLastInteracted, v))
-}
-
-// LastInteractedLTE applies the LTE predicate on the "last_interacted" field.
-func LastInteractedLTE(v time.Time) predicate.PostInteraction {
-	return predicate.PostInteraction(sql.FieldLTE(FieldLastInteracted, v))
 }
 
 // HasPost applies the HasEdge predicate on the "post" edge.

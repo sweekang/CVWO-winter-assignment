@@ -77,14 +77,14 @@ func (s *Service) GetVote(ctx context.Context, actor auth.Principal, postID uuid
 	if err != nil {
 		return 0, fmt.Errorf("find post for vote: %w", err)
 	}
-	interaction, err := dataaccess.GetPostInteraction(ctx, s.client, postID, actor.ID)
+	vote, err := dataaccess.GetPostVote(ctx, s.client, postID, actor.ID)
 	if ent.IsNotFound(err) {
 		return 0, nil
 	}
 	if err != nil {
 		return 0, fmt.Errorf("find own vote: %w", err)
 	}
-	return interaction.Vote, nil
+	return vote, nil
 }
 
 func validateOriginalTopic(currentID, requestedID uuid.UUID) error {

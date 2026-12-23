@@ -5,7 +5,6 @@ package ent
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -24,8 +23,6 @@ type PostInteraction struct {
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// Vote holds the value of the "vote" field.
 	Vote int16 `json:"vote,omitempty"`
-	// LastInteracted holds the value of the "last_interacted" field.
-	LastInteracted time.Time `json:"last_interacted,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the PostInteractionQuery when eager-loading is set.
 	Edges        PostInteractionEdges `json:"edges"`
@@ -72,8 +69,6 @@ func (*PostInteraction) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case postinteraction.FieldVote:
 			values[i] = new(sql.NullInt64)
-		case postinteraction.FieldLastInteracted:
-			values[i] = new(sql.NullTime)
 		case postinteraction.FieldPostID, postinteraction.FieldUserID:
 			values[i] = new(uuid.UUID)
 		default:
@@ -108,12 +103,6 @@ func (_m *PostInteraction) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field vote", values[i])
 			} else if value.Valid {
 				_m.Vote = int16(value.Int64)
-			}
-		case postinteraction.FieldLastInteracted:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field last_interacted", values[i])
-			} else if value.Valid {
-				_m.LastInteracted = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -168,9 +157,6 @@ func (_m *PostInteraction) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("vote=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Vote))
-	builder.WriteString(", ")
-	builder.WriteString("last_interacted=")
-	builder.WriteString(_m.LastInteracted.Format(time.ANSIC))
 	builder.WriteByte(')')
 	return builder.String()
 }
